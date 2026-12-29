@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 완성 뒤 "다음 퍼즐"과 튜토리얼 뒤 첫 퍼즐 고르기 (실제 번들 콘텐츠로) */
 @RunWith(AndroidJUnit4::class)
@@ -21,18 +22,19 @@ class NextPuzzleTest {
     @Test
     fun firstPuzzleForNewUserIsTheEasiestSmallOne() = runBlocking {
         val link = content.firstUnsolved("mono", emptyMap())!!
-        assertEquals("mono-nature-1", link.source)
+        assertEquals(STARTER, link.source)
         val puzzle = content.puzzle(link.source, link.puzzleId).puzzle
         assertEquals(1, puzzle.difficulty.level)
-        assertEquals(10, maxOf(puzzle.w, puzzle.h))
+        assertTrue(maxOf(puzzle.w, puzzle.h) <= 10)
     }
 
     @Test
     fun dailyLeadsToTheNotebookInProgress() = runBlocking {
         val ref = content.puzzle(DAILY, content.daily().puzzles[0].id)
-        assertEquals("mono-nature-1", content.nextPuzzle(ref, emptyMap())!!.source)
+        assertEquals(STARTER, content.nextPuzzle(ref, emptyMap())!!.source)
+        // 입문 노트보다 큰 퍼즐을 푼 적이 있으면 입문 노트로 돌려보내지 않고 풀던 팩으로
         val travel = ids("mono-travel-2")
-        assertEquals(PuzzleLink("mono-travel-2", travel[2]), content.nextPuzzle(ref, solved("mono-travel-2", travel.take(2))))
+        assertEquals(PuzzleLink("mono-travel-2", travel[4]), content.nextPuzzle(ref, solved("mono-travel-2", travel.take(4))))
     }
 
     @Test

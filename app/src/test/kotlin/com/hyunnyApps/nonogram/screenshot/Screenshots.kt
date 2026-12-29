@@ -40,7 +40,10 @@ import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.RANDOM
 import com.hyunnyApps.nonogram.data.dailyProgressId
 import com.hyunnyApps.nonogram.data.randomPuzzleId
+import com.hyunnyApps.nonogram.data.PuzzleLink
 import com.hyunnyApps.nonogram.data.PuzzleProgress
+import com.hyunnyApps.nonogram.data.STARTER
+import com.hyunnyApps.nonogram.data.STARTER_IDS
 import com.hyunnyApps.nonogram.ui.components.PaperBackground
 import com.hyunnyApps.nonogram.ui.components.RulesContent
 import com.hyunnyApps.nonogram.ui.components.renderPicture
@@ -70,6 +73,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import kotlin.test.assertEquals
 
 /**
  * 실제 콘텐츠·ViewModel로 화면을 렌더링해 docs/screenshots 에 저장한다 (디자인 검토용).
@@ -322,6 +326,39 @@ class DailyCompletedScreenshot : ScreenshotBase() {
         rule.waitUntil(10_000) { vm.state.value.completed }
         rule.mainClock.advanceTimeBy(4_000)
         capture("27_daily_completed")
+    }
+}
+
+/** 입문 노트 목록 (앞의 5개는 원래 팩에서 푼 상태) */
+class StarterNotebookScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        runBlocking {
+            STARTER_IDS.take(5).forEach { id ->
+                val ref = container.content.puzzle(STARTER, id)
+                container.progress.save(id, ref.home, PuzzleProgress(ref.puzzle.w, ref.puzzle.h, "", completed = true))
+            }
+        }
+        val vm = PackViewModel(SavedStateHandle(mapOf(PackViewModel.ARG_PACK_ID to STARTER)), container)
+        show { PackScreen({}, { _, _ -> }, vm) }
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading && vm.state.value.completed == 5 }
+        capture("29_starter_notebook")
+    }
+}
+
+/** 입문 노트에서 풀면 진행은 원래 팩으로 저장되고, 다음 퍼즐은 노트 안에서 이어진다 */
+class StarterCompletedScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val (first, second) = STARTER_IDS.toList()
+        val vm = game(first, STARTER)
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); vm.state.value.next != null }
+        assertEquals(PuzzleLink(STARTER, second), vm.state.value.next)
+        solve(vm)
+        rule.waitUntil(10_000) { container.progress.statuses.value[first]?.completed == true }
+        assertEquals("mono-food-1", container.progress.statuses.value[first]?.source)
+        rule.mainClock.advanceTimeBy(4_000)
+        capture("30_starter_completed")
     }
 }
 

@@ -16,6 +16,7 @@ import com.hyunnyApps.nonogram.core.format.DailyOut
 import com.hyunnyApps.nonogram.core.format.FORMAT_VERSION
 import com.hyunnyApps.nonogram.core.format.IndexOut
 import com.hyunnyApps.nonogram.core.format.PackOut
+import com.hyunnyApps.nonogram.core.format.PackSummary
 import com.hyunnyApps.nonogram.core.format.PuzzleOut
 import java.util.concurrent.Executors
 
@@ -30,6 +31,9 @@ fun dailyProgressId(day: Long) = "daily-$day"
 
 /** 무한 모드(무작위 퍼즐) 출처. 퍼즐 id 는 [randomPuzzleId] */
 const val RANDOM = "random"
+
+/** 입문 노트: 여러 팩에 흩어진 10×10 이하 퍼즐 모음([STARTER_PUZZLES]). 진행은 원래 팩으로 저장한다 */
+const val STARTER = "starter"
 
 /** 무한 모드 퍼즐 id: 크기와 seed 로 퍼즐이 정해진다 */
 fun randomPuzzleId(size: Int, seed: Long) = "r$size-$seed"
@@ -50,6 +54,8 @@ data class PuzzleRef(
     val position: Int,
     /** 같은 팩의 다음 퍼즐 id (마지막이거나 데일리면 null) */
     val nextId: String?,
+    /** 진행을 저장할 출처. 입문 노트로 열어도 퍼즐이 원래 들어 있는 팩이라 팩 진행률·컬렉션이 맞는다 */
+    val home: String = source,
 )
 
 /** 열 퍼즐 하나 (완성 화면의 "다음 퍼즐", 튜토리얼 뒤 첫 퍼즐) */
@@ -60,6 +66,47 @@ private val THEME_ORDER = listOf("nature", "food", "faces", "objects", "activiti
 
 /** [THEME_ORDER] 안의 순번. 목록에 없는 테마는 맨 뒤 */
 fun themeRank(theme: String): Int = THEME_ORDER.indexOf(theme).let { i -> if (i < 0) Int.MAX_VALUE else i }
+
+/**
+ * 입문 노트의 퍼즐과 순서. 알아보기 쉬운 그림부터, 비슷한 그림은 떨어뜨리고, 2단계 난이도 둘은 맨 뒤에.
+ * 10×10 이하 흑백 퍼즐 전부다 (콘텐츠를 다시 만들어 바뀌면 StarterNotebookTest 가 알려준다).
+ */
+private val STARTER_PUZZLES = listOf(
+    PuzzleLink("mono-food-1", "fe-crab-m10"),
+    PuzzleLink("mono-food-2", "fe-doughnut-m10"),
+    PuzzleLink("mono-faces-1", "fe-alien_monster-m10"),
+    PuzzleLink("mono-travel-1", "fe-hut-m10"),
+    PuzzleLink("mono-nature-1", "fe-black_cat-m10"),
+    PuzzleLink("mono-travel-3", "fe-sailboat-m10"),
+    PuzzleLink("mono-objects-1", "fe-lipstick-m10"),
+    PuzzleLink("mono-food-1", "fe-brown_mushroom-m10"),
+    PuzzleLink("mono-travel-3", "fe-sun_behind_rain_cloud-m10"),
+    PuzzleLink("mono-objects-3", "fe-clapper_board-m10"),
+    PuzzleLink("mono-people-1", "fe-student_flat_default_svg-m10"),
+    PuzzleLink("mono-activities-1", "fe-softball-m10"),
+    PuzzleLink("mono-travel-1", "fe-canoe-m10"),
+    PuzzleLink("mono-symbols-2", "fe-hollow_red_circle-m10"),
+    PuzzleLink("mono-travel-4", "fe-water_wave-m10"),
+    PuzzleLink("mono-people-2", "fe-woman_guard_flat_default_svg-m10"),
+    PuzzleLink("mono-travel-2", "fe-monorail-m10"),
+    PuzzleLink("mono-people-5", "fe-person_swimming_flat_default_svg-m10"),
+    PuzzleLink("mono-faces-2", "fe-kiss_mark-m10"),
+    PuzzleLink("mono-travel-2", "fe-railway_track-m10"),
+    PuzzleLink("mono-people-4", "fe-man_police_officer_flat_default_svg-m10"),
+    PuzzleLink("mono-symbols-3", "fe-recycling_symbol-m10"),
+    PuzzleLink("mono-travel-4", "fe-sun_behind_large_cloud-m10"),
+    PuzzleLink("mono-people-1", "fe-woman_rowing_boat_flat_default_svg-m10"),
+    PuzzleLink("mono-travel-2", "fe-ringed_planet-m10"),
+    PuzzleLink("mono-people-2", "fe-woman_swimming_flat_default_svg-m10"),
+    PuzzleLink("mono-symbols-1", "fe-cross_mark-m10"),
+    PuzzleLink("mono-travel-1", "fe-watch-m10"),
+)
+
+val STARTER_IDS: Set<String> = STARTER_PUZZLES.mapTo(LinkedHashSet()) { it.puzzleId }
+val STARTER_TITLE = Localized("입문 노트", "Starter notebook", "入門ノート", "入門筆記本")
+
+/** 입문 노트 표지 (검은 고양이) */
+private val STARTER_COVER = PuzzleLink("mono-nature-1", "fe-black_cat-m10")
 
 /**
  * 앱에 번들된 퍼즐 콘텐츠(assets = content/packs) 읽기. 한 번 읽은 파일은 메모리에 둔다.
@@ -105,7 +152,18 @@ class ContentRepository(private val assets: AssetManager) {
         }
     }
 
+    /** 홈에 보여줄 입문 노트 (표지가 든 팩 하나만 읽는다) */
+    suspend fun starterSummary() = PackSummary(
+        id = STARTER, kind = "mono", theme = STARTER, volume = 0, title = STARTER_TITLE, themeTitle = STARTER_TITLE,
+        file = "", count = STARTER_PUZZLES.size, levels = listOf(26, 2, 0, 0, 0),
+        cover = puzzle(STARTER_COVER.source, STARTER_COVER.puzzleId).puzzle.reveal,
+    )
+
     suspend fun pack(id: String): PackOut {
+        if (id == STARTER) {
+            val puzzles = STARTER_PUZZLES.map { puzzle(it.source, it.puzzleId).puzzle }
+            return PackOut(id = STARTER, kind = "mono", theme = STARTER, volume = 0, title = STARTER_TITLE, puzzles = puzzles)
+        }
         val file = index().packs.firstOrNull { it.id == id }?.file ?: error("unknown pack $id")
         return mutex.withLock {
             packs[id] ?: read(file, PackOut.serializer()).also { packs[id] = it }
@@ -145,11 +203,19 @@ class ContentRepository(private val assets: AssetManager) {
     /**
      * 완성한 뒤 이어서 풀 퍼즐. 이미 푼 퍼즐은 건너뛴다.
      *  - 무한 모드: 다음 번호
+     *  - 입문 노트: 노트의 뒤쪽 → 앞쪽 순으로 안 푼 퍼즐, 다 풀었으면 팩
      *  - 팩: 같은 팩의 뒤쪽 → 앞쪽 순으로 안 푼 퍼즐, 팩을 다 풀었으면 다른 팩
      *  - 데일리: 팩에서 고른다 (오늘의 퍼즐만 풀고 끝나지 않게)
      */
     suspend fun nextPuzzle(ref: PuzzleRef, statuses: Map<String, PuzzleStatus>): PuzzleLink? {
         if (ref.source == RANDOM) return ref.nextId?.let { PuzzleLink(RANDOM, it) }
+        if (ref.source == STARTER) {
+            (STARTER_PUZZLES.drop(ref.position + 1) + STARTER_PUZZLES.take(ref.position))
+                .firstOrNull { statuses[it.puzzleId]?.everSolved != true }
+                ?.let { return PuzzleLink(STARTER, it.puzzleId) }
+            // 지금 푸는 퍼즐은 원래 팩에도 있으므로 푼 것으로 치고 고른다 (같은 퍼즐이 다시 나오지 않게)
+            return firstUnsolved(ref.puzzle.kind, statuses + (ref.puzzle.id to PuzzleStatus(ref.home, completed = true)), except = STARTER)
+        }
         if (ref.source != DAILY) {
             val puzzles = pack(ref.source).puzzles
             (puzzles.drop(ref.position + 1) + puzzles.take(ref.position))
@@ -159,8 +225,16 @@ class ContentRepository(private val assets: AssetManager) {
         return firstUnsolved(ref.puzzle.kind, statuses, except = ref.source)
     }
 
-    /** 풀던 팩(없으면 표시 순서대로)에서 안 푼 첫 퍼즐. 팩 안은 쉬운 것부터라 처음이면 가장 쉬운 퍼즐이 나온다 */
+    /**
+     * 풀던 팩(없으면 표시 순서대로)에서 안 푼 첫 퍼즐. 팩 안은 쉬운 것부터다.
+     * 입문 노트보다 큰 팩 퍼즐을 아직 풀지 않은 사용자는 입문 노트부터.
+     */
     suspend fun firstUnsolved(kind: String, statuses: Map<String, PuzzleStatus>, except: String? = null): PuzzleLink? {
+        if (kind == "mono" && except != STARTER &&
+            statuses.none { (id, st) -> st.everSolved && st.source != DAILY && st.source != RANDOM && id !in STARTER_IDS }
+        ) {
+            STARTER_IDS.firstOrNull { statuses[it]?.everSolved != true }?.let { return PuzzleLink(STARTER, it) }
+        }
         val solvedByPack = statuses.values.filter { it.everSolved }.groupingBy { it.source }.eachCount()
         return index().packs
             .filter { it.kind == kind && it.id != except && (solvedByPack[it.id] ?: 0) < it.count }
@@ -172,6 +246,12 @@ class ContentRepository(private val assets: AssetManager) {
 
     suspend fun puzzle(source: String, puzzleId: String): PuzzleRef {
         if (source == RANDOM) return randomPuzzle(puzzleId)
+        if (source == STARTER) {
+            val pos = STARTER_PUZZLES.indexOfFirst { it.puzzleId == puzzleId }
+            require(pos >= 0) { "unknown starter puzzle $puzzleId" }
+            val home = STARTER_PUZZLES[pos].source
+            return PuzzleRef(puzzle(home, puzzleId).puzzle, STARTER, pos, STARTER_PUZZLES.getOrNull(pos + 1)?.puzzleId, home)
+        }
         if (source == DAILY) {
             val d = daily()
             val pos = d.puzzles.indexOfFirst { it.id == puzzleId }

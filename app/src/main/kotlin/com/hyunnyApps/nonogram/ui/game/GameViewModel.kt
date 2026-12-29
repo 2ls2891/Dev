@@ -584,7 +584,8 @@ class GameViewModel(
             revealed = revealed,
         )
         val id = progressId
-        container.appScope.launch { container.progress.save(id, source, progress) }
+        val home = ref?.home ?: source
+        container.appScope.launch { container.progress.save(id, home, progress) }
     }
 
     override fun onCleared() {

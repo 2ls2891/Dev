@@ -19,6 +19,9 @@ import com.hyunnyApps.nonogram.core.game.MarkCodec
 import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.data.RANDOM
+import com.hyunnyApps.nonogram.data.STARTER
+import com.hyunnyApps.nonogram.data.STARTER_IDS
+import com.hyunnyApps.nonogram.data.STARTER_TITLE
 import com.hyunnyApps.nonogram.data.randomPuzzleId
 import com.hyunnyApps.nonogram.data.dailyProgressId
 import com.hyunnyApps.nonogram.data.themeRank
@@ -91,7 +94,7 @@ private data class PlayerSnapshot(
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val kind = MutableStateFlow(KIND_MONO)
-    private val content = MutableStateFlow<Result<Pair<IndexOut, DailyOut>>?>(null)
+    private val content = MutableStateFlow<Result<Triple<IndexOut, DailyOut, PackSummary>>?>(null)
     /** 화면이 다시 보일 때마다 갱신 → 앱을 켜 둔 채 날짜가 바뀌어도 오늘의 퍼즐이 바뀐다 */
     private val today = MutableStateFlow(container.today())
 
@@ -121,6 +124,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     DAILY -> null
                     // 무한 모드: "무한 모드 #번호" 를 그대로
                     RANDOM -> ref.puzzle.title
+                    STARTER -> STARTER_TITLE
                     else -> container.content.index().packs.firstOrNull { it.id == source }?.title
                 }
                 val number = if (source == DAILY || source == RANDOM) 0 else ref.position + 1
@@ -132,12 +136,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         combine(content, today, ::Pair), kind, container.progress.statuses, player, continueItem,
     ) { (result, today), kind, statuses, p, cont ->
         if (result == null) return@combine HomeUiState(loading = true, kind = kind)
-        val (index, daily) = result.getOrNull() ?: return@combine HomeUiState(loading = false, error = true, kind = kind)
+        val (index, daily, starter) = result.getOrNull() ?: return@combine HomeUiState(loading = false, error = true, kind = kind)
         val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), today)
         val dailyPuzzle = daily.puzzles[DailyCalendar.puzzlePosition(todayIndex, daily.puzzles.size)]
         val dailyStatus = statuses[dailyProgressId(todayIndex)]
         val completedByPack = statuses.values.filter { it.everSolved }.groupingBy { it.source }.eachCount()
         val completedTotal = statuses.values.count { it.everSolved }
+        // 입문 노트는 다른 팩 퍼즐의 모음이라 전체 퍼즐 수에는 더하지 않는다
+        val starterSection = ThemeSection(STARTER, starter.title, listOf(PackItem(starter, STARTER_IDS.count { statuses[it]?.everSolved == true })), starter.count)
         val sections = index.packs
             .filter { it.kind == kind }
             .groupBy { it.theme }
@@ -164,7 +170,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             tutorialSeen = p.tutorialSeen,
             showReminderCard = completedTotal >= 1 && !p.reminderAsked && !p.reminderOn,
             kind = kind,
-            sections = sections,
+            sections = if (kind == KIND_MONO) listOf(starterSection) + sections else sections,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -174,7 +180,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun load() {
         viewModelScope.launch {
-            content.value = runCatching { container.content.index() to container.content.daily() }
+            content.value = runCatching {
+                val starter = container.content.starterSummary()
+                Triple(container.content.index(), container.content.daily(), starter)
+            }
                 .onFailure { Log.e("HomeViewModel", "content load failed", it) }
         }
     }

@@ -578,8 +578,8 @@ private fun NotebookCard(pack: PackItem, onClick: () -> Unit) {
                 Box(Modifier.fillMaxSize().padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
                     s.cover?.let { PixelPicture(it, Modifier.fillMaxSize()) }
                 }
-                // 권 번호 라벨 (테이프)
-                Text(
+                // 권 번호 라벨 (테이프). 한 권뿐인 입문 노트(0권)는 없음
+                if (s.volume > 0) Text(
                     stringResource(R.string.pack_volume, s.volume),
                     style = hand20,
                     color = note.ink,
