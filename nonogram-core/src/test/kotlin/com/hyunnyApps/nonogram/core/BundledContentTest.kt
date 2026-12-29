@@ -38,6 +38,8 @@ class BundledContentTest {
         assertTrue(grid.colorCount <= p.palette.size, p.id)
         assertEquals(p.h, p.reveal.rows.size, p.id)
         assertTrue(p.reveal.rows.all { it.length == p.w }, p.id)
+        // 폰에서 읽을 수 있는 단서 양 (puzzle-tool 의 MAX_CLUE_BLOCKS 와 같은 값)
+        assertTrue(grid.maxClueBlocks() <= 12, "${p.id}: too many clue blocks (${grid.maxClueBlocks()})")
         // 정답을 그대로 칠하면 클리어 판정이 나야 한다
         val session = GameSession(grid, grid.cells.copyOf())
         assertTrue(session.isSolved(), p.id)

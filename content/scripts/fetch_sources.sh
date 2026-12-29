@@ -22,8 +22,12 @@ git -C "$CACHE/fluentui-emoji" checkout -q "$FLUENT_COMMIT"
 
 mkdir -p "$CACHE/cldr"
 base="https://raw.githubusercontent.com/unicode-org/cldr-json/$CLDR_TAG"
-curl -fsSL "$base/cldr-json/cldr-annotations-full/annotations/ko/annotations.json" -o "$CACHE/cldr/ko.json"
-curl -fsSL "$base/cldr-json/cldr-annotations-derived-full/annotationsDerived/ko/annotations.json" -o "$CACHE/cldr/ko_derived.json"
+# 퍼즐 이름: 한국어·일본어·중국어 번체 (영어는 이름 매칭용)
+for lang in ko ja zh-Hant en; do
+  f="${lang/-/_}"
+  curl -fsSL "$base/cldr-json/cldr-annotations-full/annotations/$lang/annotations.json" -o "$CACHE/cldr/$f.json"
+  curl -fsSL "$base/cldr-json/cldr-annotations-derived-full/annotationsDerived/$lang/annotations.json" -o "$CACHE/cldr/${f}_derived.json"
+done
 curl -fsSL "$base/LICENSE" -o "$CACHE/cldr/LICENSE"
 
 echo "fluentui-emoji @ $FLUENT_COMMIT, cldr-json @ $CLDR_TAG → $CACHE"

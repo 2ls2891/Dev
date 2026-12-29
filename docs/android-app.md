@@ -20,7 +20,7 @@ MVP 대신 MVVM을 고른 이유: Compose는 상태를 관찰해 다시 그리�
 ```
 app/src/main/kotlin/com/hyunnyApps/nonogram/
 ├─ NonogramApplication, AppContainer, MainActivity
-├─ ads/      AdConfig, ConsentManager(UMP), AdsManager(초기화), RewardedAdManager, BannerAd
+├─ ads/      AdConfig, ConsentManager(UMP), AdsManager(초기화), RewardedAdManager, InterstitialAdManager, AppOpenAdManager, FullScreenAdPolicy, BannerAd
 ├─ data/     ContentRepository, ProgressRepository, PlayerRepository
 └─ ui/       home/ pack/ game/ settings/ components/ theme/ NonogramNavHost
 ```
@@ -30,7 +30,7 @@ app/src/main/kotlin/com/hyunnyApps/nonogram/
 | | debug | release |
 |---|---|---|
 | AdMob 앱 ID | Google 테스트 ID | `app/admob.properties` |
-| 배너 / 보상형 | Google 테스트 ID | `app/admob.properties` |
+| 배너 / 보상형 / 전면 / 앱 오프닝 | Google 테스트 ID | `app/admob.properties` |
 | 검증 | - | 비어 있음·형식 오류·테스트 ID면 **빌드 실패** |
 
 ### 흐름
@@ -50,8 +50,23 @@ app/src/main/kotlin/com/hyunnyApps/nonogram/
 - 성인용 광고 차단: 최대 콘텐츠 등급 T
 
 ### 보상형 (힌트)
-- 하루 무료 힌트 3개, 다 쓰면 "광고 보고 힌트 3개 받기" 대화상자 (사용자가 선택할 때만 광고)
+- 하루 무료 힌트 3개. 다 쓰면 힌트 버튼이 "▶ +3" 광고 버튼으로 바뀌어 누르면 바로 광고 → 3개 받고 1개 즉시 사용
+- 힌트가 남아 있어도 옆의 "▶ +3" 버튼으로 미리 충전 가능 (최대 99개)
+- 막혔을 때 (게임 상단 돋보기): **틀린 칸 찾기**(그 순간 틀린 칸 표시, 틀린 칸이 없으면 광고 없이 알려줌), **정답 보기**(정답으로 채워 완성, 최고 기록·연속 기록에는 안 들어감). 보상은 광고가 닫힌 뒤 적용
 - 미리 1개 로드, 보여준 뒤 즉시 다음 광고 로드, 실패 시 30초→최대 5분 백오프 재시도
+
+### 전면 (퍼즐 사이)
+- 퍼즐 완성 → 결과 화면에서 "목록으로"·"다음 퍼즐"을 누를 때만 (게임 중·앱 시작·종료 때는 없음). 먼저 이동하고 그 위에 광고를 띄운다
+- 완성 3판마다 한 번, 처음 퍼즐 3개를 풀기 전에는 없음
+- 준비가 안 됐으면 기다리지 않고 그냥 넘어간다. 로드 후 1시간 지나면 새로 받는다
+
+### 앱 오프닝 (복귀)
+- 다른 앱에 30분 이상 있다가 돌아올 때만, 1시간에 한 번까지. 앱을 처음 켤 때(콜드 스타트)는 없음
+- 돌아온 순간 광고가 준비돼 있을 때만 (기다리게 하지 않음). 로드 후 4시간 지나면 버림
+
+### 전면형 광고 공통 규칙 (`ads/FullScreenAdPolicy.kt`, 숫자는 여기서 조정)
+- 전면·앱 오프닝·보상형 중 어느 것이든 끝난 뒤 3분 안에는 전면·앱 오프닝을 띄우지 않는다
+- 다른 광고가 떠 있는 동안에는 띄우지 않는다
 
 ### 운영 ID 넣기
 `app/admob.properties`에 값을 채운다.
@@ -59,6 +74,8 @@ app/src/main/kotlin/com/hyunnyApps/nonogram/
 admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
 admob.rewardedId=ca-app-pub-XXXXXXXXXXXXXXXX/WWWWWWWWWW
+admob.interstitialId=ca-app-pub-XXXXXXXXXXXXXXXX/VVVVVVVVVV
+admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/UUUUUUUUUU
 ```
 CI에서는 `-Padmob.appId=…` 처럼 넘겨도 된다(파일보다 우선).
 
@@ -73,7 +90,12 @@ CI에서는 `-Padmob.appId=…` 처럼 넘겨도 된다(파일보다 우선).
 "AI 템플릿 같은" 기본 Material 화면을 피하려고, 앱 전체를 하나의 물성으로 통일했다.
 - **배경**: 크림색 모눈종이 (`PaperBackground`), 밤에는 남색 노트
 - **색**: 만년필 잉크(네이비) · 빨간 색연필(강조/버튼) · 형광펜(선택/강조) · 마스킹테이프
-- **글꼴**: 제목·숫자·버튼은 손글씨체 Gaegu(OFL), 본문은 시스템 글꼴 (가독성)
+- **글꼴**: 제목·숫자·버튼은 손글씨체, 본문은 시스템 글꼴 (가독성). 손글씨체는 언어별로 다르다 (모두 SIL OFL)
+  - 한국어·영어: Gaegu (`res/font/hand.ttf`)
+  - 일본어: Klee One (`res/font/hand_ja.ttf`), 중국어 번체: Iansui (`res/font/hand_zh_hant.ttf`) — 앱 문자열·퍼즐 이름 글자만 추린 글꼴. 한국어 Gaegu 도 자주 쓰는 한글 2,350자 + 사용 글자로 추림
+  - 언어별로 리소스 이름을 나눈 이유: 같은 이름을 언어 폴더로 나누면 앱을 켠 채 언어를 바꿀 때 글꼴이 안 바뀐다 (`Theme.kt` 의 `HandFont`)
+  - 문자열을 바꾸면 다시 추린다: `scripts/fetch_fonts.sh && python3 scripts/subset_fonts.py` (fonttools 필요)
+- **언어**: 기본 영어(`values`), 한국어 `values-ko`, 일본어 `values-ja`, 중국어 번체 `values-b+zh+Hant`. 그 밖의 언어 기기는 영어
 - **아이콘**: 이모지·기성 아이콘 대신 직접 그린 12×12 픽셀 아이콘 (`PixelIcons`)
 - **부품** (`ui/components/Notebook.kt`): 종이 카드(살짝 기울임, 테이프), 스티커 버튼(잉크 테두리 + 딱 떨어지는 그림자, 누르면 눌림), 난이도 꼬리표, 연필 밑줄, "참 잘했어요" 도장
 - **팩** = 스프링 노트, **컬렉션** = 폴라로이드, **퍼즐 목록** = 메모지
@@ -106,6 +128,7 @@ CI에서는 `-Padmob.appId=…` 처럼 넘겨도 된다(파일보다 우선).
 ## 재방문 장치
 - **이어서 그리기**: 마지막으로 연 미완성 퍼즐을 홈 상단에서 바로 이어하기 (칠한 비율 표시)
 - **매일 알림**: 설정 또는 첫 완성 후 제안 카드에서 켬. 아침 8시/낮 12시/저녁 7시/밤 9시. 오늘의 퍼즐을 이미 풀었으면 보내지 않음. 알림을 누르면 오늘의 퍼즐로 바로 이동. Android 13+ 알림 권한은 켤 때 요청 (`reminder/DailyReminder.kt`, WorkManager)
+- **평점·리뷰 요청**: 퍼즐 5개 이상 푼 뒤 결과 화면을 떠날 때, 전면 광고를 안 띄운 경우에만 Play 앱 내 리뷰 창 요청. 60일에 한 번까지. 창을 띄울지는 Play 가 정하고, 스토어에서 설치한 앱에서만 뜬다 (`review/ReviewPrompter.kt`)
 - **연속 기록 지키기**: 2일 이상 이어온 기록이 어제 하루 끊겼으면 홈에 카드 → 보상형 광고 시청 시 어제 푼 것으로 처리
 - **칠하기 색**: 6가지 (다크 모드는 밝은 색으로 자동 전환)
 - **내 컬렉션**: 완성한 컬러 그림 모음
@@ -159,10 +182,10 @@ Python·콘텐츠 도구는 필요 없다 (생성된 퍼즐이 `content/packs/`�
 
 ## 출시 전 체크리스트
 - [x] `applicationId` = `com.hyunnyApps.nonogram` (디버그: `com.hyunnyApps.nonogram.debug`)
-- [ ] `app/admob.properties` 운영 ID 입력
-- [ ] 데일리 시작일(epoch) 확정 (`puzzle-tool/src/main/kotlin/com/hyunnyApps/nonogram/tool/Builder.kt` 의 `epoch`, 현재 2027-01-04)
+- [x] `app/admob.properties` 운영 ID 입력 (앱·배너·보상형·전면·앱 오프닝 모두 사용 중)
+- [x] 데일리 시작일(epoch) 2026-10-19(월) 확정, 일정 385일(55주). 출시일보다 앞서면 문제없고, 출시 후에는 바꾸지 말 것 (`Builder.kt` 의 `epoch`)
 - [ ] 앱 이름·아이콘 확정 (`res/values*/strings.xml`, `res/drawable/ic_launcher_foreground.xml`)
 - [ ] 서명 키 / Play App Signing 설정, `./gradlew bundleRelease`
-- [ ] 개발자 웹사이트에 app-ads.txt 게시 → AdMob 앱 검토
+- [ ] 개발자 웹사이트에 app-ads.txt 게시 → AdMob 앱 검토 (내용은 `docs/store/app-ads.txt`, 개인정보처리방침·스토어 문구·데이터 보안 초안도 `docs/store/`)
 - [ ] Play Console: 데이터 보안(광고 ID 수집), 타깃 연령 13세 이상, 광고 포함 표시
 - [ ] 개인 계정이면 비공개 테스트 12명 × 14일

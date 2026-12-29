@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 중국어 번체(대만·홍콩). 글꼴은 font-b+zh+Hant (Iansui) -->
+<resources>
+    <string name="app_name">數織筆記本</string>
+    <string name="back">返回</string>
+    <string name="ok">確定</string>
+    <string name="cancel">取消</string>
+    <string name="help">說明</string>
+    <string name="error_load">無法載入謎題。</string>
+
+    <string name="level_1">入門</string>
+    <string name="level_2">簡單</string>
+    <string name="level_3">普通</string>
+    <string name="level_4">困難</string>
+    <string name="level_5">專家</string>
+    <string name="size_format">%1$d×%2$d</string>
+
+    <string name="stat_days">%1$d天</string>
+    <string name="stat_count">%1$d個</string>
+
+    <string name="tutorial_card_title">第一次玩嗎?</string>
+    <string name="tutorial_card_text">一分鐘就能學會規則</string>
+    <string name="tutorial_card_button">學習</string>
+
+    <string name="home_daily_title">今日謎題</string>
+    <string name="date_pattern">M月d日 EEEE</string>
+    <string name="home_daily_start">開始</string>
+    <string name="home_daily_continue">繼續</string>
+    <string name="home_daily_done">完成!看圖畫</string>
+    <string name="mode_mono_title">經典</string>
+    <string name="mode_mono_desc">找出要塗的格子和空格</string>
+    <string name="mode_color_title">彩色</string>
+    <string name="mode_color_desc">照數字的顏色塗上去</string>
+    <string name="section_count">%1$d題</string>
+    <string name="pack_volume">第%1$d冊</string>
+    <string name="pack_progress">%1$d / %2$d</string>
+    <string name="pack_range">%1$s~%2$s</string>
+    <string name="pack_header_progress">已完成 %1$d / %2$d 題</string>
+    <string name="tile_in_progress">進行中</string>
+
+    <string name="game_puzzle_number">第%1$d題</string>
+    <string name="game_tool_fill">塗色</string>
+    <string name="game_tool_cross">標記空格</string>
+    <string name="game_undo">復原</string>
+    <string name="game_redo">重做</string>
+    <string name="game_hint">提示</string>
+    <string name="game_lines_done">完成的行列 %1$d / %2$d</string>
+    <string name="game_coach">每個數字代表該行&lt;b&gt;連續塗色的格數&lt;/b&gt;。拖曳可以一次塗好幾格。</string>
+    <string name="game_coach_zoom">大盤面可以用兩指放大。</string>
+    <string name="game_time">時間</string>
+    <string name="game_hints_label">使用提示</string>
+    <string name="game_next">下一題</string>
+    <string name="game_back_to_list">回到列表</string>
+    <string name="game_restart">重新開始</string>
+    <string name="game_restart_confirm">這題的進度將會清除。</string>
+
+    <string name="reward_title">提示用完了</string>
+    <string name="reward_watch">看廣告</string>
+    <string name="reward_loading">廣告載入中…</string>
+    <string name="reward_not_ready">廣告還沒準備好,請稍後再試。</string>
+    <string name="hint_refill_title">補充提示</string>
+    <!-- 막혔을 때 (보상형 광고) -->
+    <string name="stuck_title">卡住了嗎？</string>
+    <string name="stuck_text">觀看短廣告即可獲得幫助。</string>
+    <string name="stuck_check">找出錯誤</string>
+    <string name="stuck_reveal">查看答案</string>
+    <string name="stuck_reveal_note">使用查看答案完成的謎題不計入最佳紀錄與連續紀錄。</string>
+    <string name="no_mistakes">目前沒有錯誤！</string>
+    <string name="game_revealed">查看答案後完成</string>
+    <plurals name="mistakes_shown">
+        <item quantity="other">已標示 %1$d 個錯誤</item>
+    </plurals>
+    <plurals name="hint_more_desc">
+        <item quantity="other">觀看廣告獲得 %1$d 個提示</item>
+    </plurals>
+
+    <string name="rules_title">玩法</string>
+    <string name="rules_1_title">數字 = 連續塗色的格數</string>
+    <string name="rules_1_text">某一行旁邊寫著 3,就是這行有 3 格連在一起要塗色。</string>
+    <string name="rules_2_title">多個數字之間要空格</string>
+    <string name="rules_2_text">2 1 表示先塗 2 格,至少空 1 格,再塗 1 格,而且順序不變。</string>
+    <string name="rules_3_title">確定是空格就打 ✕</string>
+    <string name="rules_3_text">✕ 能幫助你推理,不影響答案判定。</string>
+    <string name="rules_4_title">讓每一行每一列都符合</string>
+    <string name="rules_4_text">每一題都能只靠推理解開,不需要猜。完成後會出現彩色圖畫!</string>
+    <string name="rules_color_title">彩色謎題</string>
+    <string name="rules_color_text">數字的顏色就是要塗的顏色。不同顏色的格子可以相鄰。</string>
+
+    <string name="tutorial_title">學習規則</string>
+    <string name="tutorial_skip">略過</string>
+    <string name="tutorial_next">下一步</string>
+    <string name="tutorial_intro_title">用數字畫圖</string>
+    <string name="tutorial_intro_text">依照每一行的數字提示塗格子,隱藏的圖畫就會出現。</string>
+    <string name="tutorial_practice_title">自己試試看</string>
+    <string name="tutorial_practice_text">上方數字是直行,左邊數字是橫列。先從 5 的那行開始吧!</string>
+    <string name="tutorial_done_title">做得好!🎉</string>
+    <string name="tutorial_done_button">開始玩</string>
+
+    <string name="settings_title">設定</string>
+    <string name="settings_privacy">隱私權與廣告同意</string>
+    <string name="settings_rules">玩法</string>
+    <string name="settings_licenses">開放原始碼授權</string>
+    <string name="settings_test_ads">測試廣告(除錯版本)</string>
+    <string name="licenses_intro">本 App 使用下列開放原始碼軟體與內容。</string>
+
+    <string name="settings_ink">塗色顏色</string>
+    <string name="settings_ink_desc">經典謎題中塗格子的顏色</string>
+    <string name="ink_0">墨色</string>
+    <string name="ink_1">靛藍</string>
+    <string name="ink_2">森林</string>
+    <string name="ink_3">酒紅</string>
+    <string name="ink_4">海洋</string>
+    <string name="ink_5">可可</string>
+    <string name="gallery_title">我的收藏</string>
+    <string name="gallery_progress">已收集 %1$,d / %2$,d</string>
+    <string name="gallery_empty_title">還沒有圖畫</string>
+    <string name="gallery_empty_text">完成謎題就能在這裡收集隱藏的彩色圖畫</string>
+    <string name="gallery_empty_button">去解謎題</string>
+    <string name="gallery_daily">今日謎題</string>
+
+    <string name="reminder_channel_name">今日謎題</string>
+    <string name="reminder_channel_desc">新的今日謎題準備好時通知你</string>
+    <string name="reminder_title">今日謎題來了 ✏️</string>
+    <string name="reminder_text">休息一下,畫一張圖吧?</string>
+    <string name="reminder_text_streak">繼續保持 %1$d 天連續紀錄!</string>
+    <string name="settings_sound">音效</string>
+    <string name="settings_haptic">震動</string>
+    <string name="settings_reminder">每日提醒</string>
+    <string name="settings_reminder_off">關閉</string>
+    <string name="reminder_hour_8">上午 8 點</string>
+    <string name="reminder_hour_12">中午</string>
+    <string name="reminder_hour_19">晚上 7 點</string>
+    <string name="reminder_hour_21">晚上 9 點</string>
+    <string name="reminder_denied">通知已被封鎖,請到系統設定中允許。</string>
+    <string name="reminder_card_title">每天畫一張?</string>
+    <string name="reminder_card_text">今日謎題準備好時通知你</string>
+    <string name="reminder_card_yes">提醒我</string>
+    <string name="reminder_card_no">不用了</string>
+    <string name="continue_title">繼續畫</string>
+    <string name="continue_progress">已塗 %1$d%%</string>
+    <string name="streak_lost_title">%1$d 天連續紀錄中斷了</string>
+    <string name="streak_lost_text">看廣告就算你昨天也有完成</string>
+    <string name="streak_keep">保住紀錄</string>
+    <string name="streak_kept">紀錄保住了!完成今日謎題就能繼續</string>
+    <string name="stamp_text">做得\n好!</string>
+
+    <plurals name="reward_text">
+        <item quantity="other">看一段短廣告就能獲得 %1$d 個提示。每天還會補充 3 個免費提示。</item>
+    </plurals>
+    <plurals name="reward_granted">
+        <item quantity="other">獲得 %1$d 個提示!</item>
+    </plurals>
+
+    <string name="retry">重試</string>
+    <string name="stats_title">紀錄</string>
+    <string name="stats_daily_solved">完成的今日謎題</string>
+    <string name="stats_current_streak">目前連續</string>
+    <string name="stats_best_streak">最佳連續</string>
+    <string name="stats_average_time">平均時間</string>
+    <string name="stats_fastest_time">最快紀錄</string>
+    <string name="archive_title">過去的謎題</string>
+    <string name="archive_note">最近 7 天免費,更早的謎題看廣告就能解鎖。不計入連續紀錄</string>
+    <string name="archive_empty">還沒有過去的謎題。\n明天再來吧!</string>
+    <string name="settings_auto_cross">自動標記 ✕</string>
+    <string name="settings_auto_cross_desc">一行塗完後,剩下的格子自動打上 ✕</string>
+    <string name="settings_show_mistakes">顯示錯誤</string>
+    <string name="settings_show_mistakes_desc">塗錯的格子會立刻以紅色標示</string>
+
+    <string name="line_bar_hint">點一下格子,這裡會放大顯示該行與該列的提示</string>
+    <string name="line_bar_row">橫 %1$d</string>
+    <string name="line_bar_col">直 %1$d</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_fit">全部</string>
+    <string name="board_description">謎題盤面,%1$d×%2$d。拖曳來塗色,兩指縮放</string>
+    <string name="game_best">最佳</string>
+    <string name="game_new_record">刷新最佳紀錄!</string>
+    <string name="game_share">分享</string>
+    <string name="share_text">我在數織筆記本花了 %2$s 完成「%1$s」!</string>
+    <string name="share_chooser">分享圖畫</string>
+
+    <string name="archive_watch_to_open">看廣告解鎖</string>
+    <string name="archive_unlocked">已解鎖!點一下開始解題</string>
+
+    <string name="endless_title">無限模式</string>
+    <string name="endless_desc">新謎題無限供應</string>
+    <string name="endless_pick_size">選擇大小,新謎題會一直出現。</string>
+    <string name="stats_endless_solved">完成的無限模式謎題</string>
+
+    <string name="badges_title">徽章 %1$d / %2$d</string>
+    <string name="badge_first">第一幅畫</string>
+    <string name="badge_solved">%1$d 幅畫</string>
+    <string name="badge_daily">今日謎題 %1$d 次</string>
+    <string name="badge_streak">連續 %1$d 天</string>
+    <string name="badge_color">彩色 %1$d 幅</string>
+    <string name="badge_big">大型畫作 %1$d+</string>
+    <string name="badge_pack">整本筆記</string>
+    <string name="badge_endless">無限模式 %1$d 次</string>
+
+    <string name="tutorial_controls_title">遊戲畫面怎麼用</string>
+    <string name="ctrl_fill_title">塗色</string>
+    <string name="ctrl_fill_text">選擇塗色後點一下格子，或拖曳一次塗好幾格。從已塗的格子開始拖曳就會擦掉。</string>
+    <string name="ctrl_cross_title">標記空格 ✕</string>
+    <string name="ctrl_cross_text">確定是空格就打上 ✕，比較不會搞混。</string>
+    <string name="ctrl_undo_title">復原・重做</string>
+    <string name="ctrl_undo_text">塗錯了隨時可以復原。</string>
+    <string name="ctrl_hint_title">提示</string>
+    <string name="ctrl_hint_text">卡住時，提示會告訴你下一個能推出的格子。免費提示每天補充。</string>
+    <string name="ctrl_zoom_title">大盤面</string>
+    <string name="ctrl_zoom_text">用兩指撥開放大。點到的那一行與列的提示會放大顯示在盤面上方，完成的行列數字會被劃掉。</string>
+    <string name="tutorial_show_answer">看答案</string>
+    <string name="tutorial_example_title">實際的謎題長這樣</string>
+    <string name="tutorial_example_text">照提示把格子全部塗好（左），隱藏的圖畫就會以彩色出現（右）！</string>
+    <string name="tutorial_example_color">彩色謎題要照數字的顏色塗格子。</string>
+</resources>

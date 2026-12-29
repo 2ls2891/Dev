@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.screenshot
 
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -34,6 +36,9 @@ import com.hyunnyApps.nonogram.core.daily.DailyCalendar
 import com.hyunnyApps.nonogram.core.game.Mark
 import com.hyunnyApps.nonogram.core.game.MarkCodec
 import com.hyunnyApps.nonogram.data.DAILY
+import com.hyunnyApps.nonogram.data.RANDOM
+import com.hyunnyApps.nonogram.data.dailyProgressId
+import com.hyunnyApps.nonogram.data.randomPuzzleId
 import com.hyunnyApps.nonogram.data.PuzzleProgress
 import com.hyunnyApps.nonogram.ui.components.PaperBackground
 import com.hyunnyApps.nonogram.ui.components.RulesContent
@@ -47,6 +52,10 @@ import com.hyunnyApps.nonogram.ui.home.KIND_COLOR
 import com.hyunnyApps.nonogram.ui.pack.PackScreen
 import com.hyunnyApps.nonogram.ui.pack.PackViewModel
 import com.hyunnyApps.nonogram.ui.settings.SettingsScreen
+import com.hyunnyApps.nonogram.ui.stats.StatsScreen
+import com.hyunnyApps.nonogram.ui.stats.StatsViewModel
+import com.hyunnyApps.nonogram.ui.archive.ArchiveScreen
+import com.hyunnyApps.nonogram.ui.archive.ArchiveViewModel
 import com.hyunnyApps.nonogram.ui.theme.LocalNoteColors
 import com.hyunnyApps.nonogram.ui.theme.NonogramTheme
 import com.hyunnyApps.nonogram.ui.tutorial.TutorialScreen
@@ -72,6 +81,8 @@ abstract class ScreenshotBase {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     protected val container get() = ApplicationProvider.getApplicationContext<NonogramApplication>().container
     protected val out = System.getProperty("roborazzi.output.dir") ?: "build/screenshots"
+    /** 하단 광고 배너 자리를 그릴지 (스토어 스크린샷에서는 뺀다) */
+    protected open val bannerSlot = true
 
     /** 실제 앱처럼 모눈종이 배경 + 하단 광고 배너 자리 */
     protected fun show(dark: Boolean = false, ink: Int = 0, content: @Composable () -> Unit) {
@@ -81,11 +92,13 @@ abstract class ScreenshotBase {
                     PaperBackground(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) { content() }
-                            HorizontalDivider(color = LocalNoteColors.current.ink.copy(alpha = 0.15f))
-                            // 실제 배너와 같은 크기(320×50)
-                            Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.width(320.dp).fillMaxHeight().background(Color(0x22888888)), contentAlignment = Alignment.Center) {
-                                    Text("광고 배너 320×50", color = Color.Gray)
+                            if (bannerSlot) {
+                                HorizontalDivider(color = LocalNoteColors.current.ink.copy(alpha = 0.15f))
+                                // 실제 배너와 같은 크기(320×50)
+                                Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.width(320.dp).fillMaxHeight().background(Color(0x22888888)), contentAlignment = Alignment.Center) {
+                                        Text("광고 배너 320×50", color = Color.Gray)
+                                    }
                                 }
                             }
                         }
@@ -104,14 +117,21 @@ abstract class ScreenshotBase {
     protected fun home(dark: Boolean = false, setup: (HomeViewModel) -> Unit = {}): HomeViewModel {
         val vm = HomeViewModel(container)
         setup(vm)
-        show(dark) { HomeScreen(container.rewarded, container.player, { _, _ -> }, {}, {}, {}, {}, vm) }
-        rule.waitUntil(60_000) { !vm.state.value.loading }
+        show(dark) {
+            HomeScreen(
+                container.rewarded, container.player,
+                onOpenPuzzle = { _, _ -> }, onOpenDaily = { _, _ -> }, onOpenPack = {}, onOpenSettings = {},
+                onOpenTutorial = {}, onOpenGallery = {}, onOpenStats = {}, onOpenArchive = {}, viewModel = vm,
+            )
+        }
+        // 콘텐츠 파싱이 IO 에서 끝난 뒤의 Main 재개를 처리하도록 메인 루퍼를 직접 비운다 (game() 과 같은 이유)
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading }
         return vm
     }
 
-    protected fun game(id: String, source: String = "mono-nature-1", ink: Int = 0): GameViewModel {
+    protected fun game(id: String, source: String = "mono-nature-1", ink: Int = 0, dark: Boolean = false): GameViewModel {
         val vm = GameViewModel(SavedStateHandle(mapOf(GameViewModel.ARG_SOURCE to source, GameViewModel.ARG_PUZZLE_ID to id)), container)
-        show(ink = ink) { GameScreen(container.rewarded, container.sound, true, {}, { _, _ -> }, vm) }
+        show(dark = dark, ink = ink) { GameScreen(container.rewarded, container.interstitial, container.review, container.sound, true, {}, { _, _ -> }, vm) }
         // IO 에서 돌아오는 Main 재개가 테스트 대기 루프에서 가끔 처리되지 않아 메인 루퍼를 직접 비운다
         rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading }
         return vm
@@ -149,7 +169,7 @@ abstract class ScreenshotBase {
             val grid = Grid.fromRows(target.rows)
             val marks = IntArray(grid.cells.size) { i -> if (i < grid.cells.size * 6 / 10) grid.cells[i] else 0 }
             container.progress.save(target.id, pack.id, PuzzleProgress(grid.width, grid.height, MarkCodec.encode(marks)))
-            p.setLastPlayed(pack.id, target.id)
+            p.setLastPlayed(pack.id, target.id, null)
             container.player.streak.first()
         }
         markCompleted("mono-nature-1", 7)
@@ -177,7 +197,7 @@ abstract class ScreenshotBase {
     }
 
     protected fun tutorialPractice(name: String) {
-        show { TutorialScreen(onMarkSeen = {}, onDone = {}, initialStep = 4) }
+        show { TutorialScreen(onMarkSeen = {}, onDone = {}, initialStep = 5) }
         capture(name)
     }
 
@@ -191,8 +211,16 @@ abstract class ScreenshotBase {
 
     /** 컬렉션 화면용: 퍼즐 몇 개를 완성한 상태로 저장 */
     protected fun markCompleted(source: String, count: Int) = runBlocking {
-        val puzzles = if (source == DAILY) container.content.daily().puzzles else container.content.pack(source).puzzles
-        puzzles.take(count).forEach { p ->
+        if (source == DAILY) {
+            // 데일리는 날짜별 키로 저장된다 (0일차부터 count 일)
+            val daily = container.content.daily().puzzles
+            for (day in 0 until count) {
+                val p = daily[day]
+                container.progress.save(dailyProgressId(day.toLong()), DAILY, PuzzleProgress(p.w, p.h, "", completed = true))
+            }
+            return@runBlocking
+        }
+        container.content.pack(source).puzzles.take(count).forEach { p ->
             container.progress.save(p.id, source, PuzzleProgress(p.w, p.h, "", completed = true))
         }
     }
@@ -325,7 +353,7 @@ class GalleryScreenshot : ScreenshotBase() {
         markCompleted("mono-nature-1", 9)
         markCompleted("color-food-1", 6)
         val vm = GalleryViewModel(container)
-        show { GalleryScreen({}, { _, _ -> }, vm) }
+        show { GalleryScreen({}, { _, _ -> }, { _, _ -> }, vm) }
         rule.waitUntil(60_000) { !vm.state.value.loading && vm.state.value.collected > 0 }
         capture("16_gallery")
     }
@@ -335,7 +363,7 @@ class GalleryEmptyScreenshot : ScreenshotBase() {
     @Test
     fun run() {
         val vm = GalleryViewModel(container)
-        show { GalleryScreen({}, { _, _ -> }, vm) }
+        show { GalleryScreen({}, { _, _ -> }, { _, _ -> }, vm) }
         rule.waitUntil(60_000) { !vm.state.value.loading }
         capture("17_gallery_empty")
     }
@@ -345,7 +373,97 @@ class SettingsScreenshot : ScreenshotBase() {
     @Test
     fun run() {
         runBlocking { container.player.setInk(1); container.player.setReminderHour(19) }
-        show(ink = 1) { SettingsScreen(container.consent, container.player, {}, {}, {}) }
+        show(ink = 1) { SettingsScreen(container.consent, container.player, {}, {}, {}, {}) }
         capture("18_settings")
+    }
+}
+
+/** 큰 판: 확대된 채로 시작 + 마지막으로 만진 칸의 줄 단서 띠 (단서 12묶음, 상한 최대치) */
+class GameBigBoardScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val vm = game("fe-ghost-c25", source = "color-faces-1")
+        fillRows(vm, 3)
+        val w = vm.state.value.puzzle!!.w
+        vm.onStrokeStart(5 * w + 4)
+        vm.onStrokeEnd()
+        capture("19_game_big_board")
+    }
+}
+
+class StatsScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        markCompleted("mono-nature-1", 9)
+        markCompleted("color-food-1", 4)
+        markCompleted(DAILY, 3)
+        val vm = StatsViewModel(container)
+        show { StatsScreen({}, vm) }
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading }
+        capture("20_stats")
+    }
+}
+
+class ArchiveScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        // 데일리 시작 후 열흘째라고 가정 (그 전에는 지난 퍼즐이 없다)
+        val epoch = runBlocking { LocalDate.parse(container.content.daily().epoch) }
+        container.today = { epoch.plusDays(20) } // 최근 7일은 무료, 그 전은 잠김
+        markCompleted(DAILY, 3)
+        val vm = ArchiveViewModel(container)
+        show { ArchiveScreen(container.rewarded, {}, { _, _ -> }, vm) }
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading }
+        capture("21_archive")
+    }
+}
+
+/** 일본어: 손글씨 글꼴 Klee One (font-ja) */
+@Config(qualifiers = "ja-rJP-w393dp-h852dp-xhdpi")
+class HomeJapaneseScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        homeReturning("22_home_ja")
+    }
+}
+
+/** 중국어 번체: 손글씨 글꼴 Iansui (font-b+zh+Hant) */
+@Config(qualifiers = "b+zh+Hant+TW-w393dp-h852dp-xhdpi")
+class GameChineseTraditionalScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val vm = game("fe-dog-m15")
+        fillRows(vm, 6)
+        capture("23_game_zh_hant")
+    }
+}
+
+/** 무한 모드: 무작위 15×15 (seed 1) */
+class GameEndlessScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val vm = game(randomPuzzleId(15, 1), source = RANDOM)
+        fillRows(vm, 4)
+        capture("24_game_endless")
+    }
+}
+
+/** 게임 방법: 화면 사용법 단계 */
+class TutorialControlsScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        show { TutorialScreen(onMarkSeen = {}, onDone = {}, initialStep = 4) }
+        capture("25_tutorial_controls")
+    }
+}
+
+/** 게임 방법 마지막: 연습 정답 보기 → 실제 퍼즐 예시와 완성 그림 */
+class TutorialDoneScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        show { TutorialScreen(onMarkSeen = {}, onDone = {}, initialStep = 5) }
+        rule.onNodeWithText("정답 보기").performClick()
+        rule.waitForIdle()
+        capture("26_tutorial_done_example")
     }
 }

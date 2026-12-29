@@ -17,6 +17,10 @@ import com.hyunnyApps.nonogram.core.format.PackSummary
 import com.hyunnyApps.nonogram.core.format.PuzzleOut
 import com.hyunnyApps.nonogram.core.game.MarkCodec
 import com.hyunnyApps.nonogram.data.DAILY
+import com.hyunnyApps.nonogram.data.PlayerRepository
+import com.hyunnyApps.nonogram.data.RANDOM
+import com.hyunnyApps.nonogram.data.randomPuzzleId
+import com.hyunnyApps.nonogram.data.dailyProgressId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +33,8 @@ import java.time.LocalDate
 
 data class DailyItem(
     val puzzle: PuzzleOut,
+    /** 데일리 dayIndex (진행 저장 키·연속 기록 기준) */
+    val day: Long,
     val date: LocalDate,
     val completed: Boolean,
     val inProgress: Boolean,
@@ -38,6 +44,8 @@ data class DailyItem(
 data class ContinueItem(
     val puzzle: PuzzleOut,
     val source: String,
+    /** 데일리면 그 날의 dayIndex */
+    val day: Long?,
     /** 팩 안 번호(1부터). 데일리면 0 */
     val number: Int,
     val packTitle: Localized?,
@@ -51,6 +59,8 @@ data class ThemeSection(val theme: String, val title: Localized, val packs: List
 
 data class HomeUiState(
     val loading: Boolean = true,
+    /** 콘텐츠를 읽지 못함 → 다시 시도 */
+    val error: Boolean = false,
     val daily: DailyItem? = null,
     val continueItem: ContinueItem? = null,
     val streak: Int = 0,
@@ -83,7 +93,9 @@ private data class PlayerSnapshot(
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
     private val kind = MutableStateFlow(KIND_MONO)
-    private val content = MutableStateFlow<Pair<IndexOut, DailyOut>?>(null)
+    private val content = MutableStateFlow<Result<Pair<IndexOut, DailyOut>>?>(null)
+    /** 화면이 다시 보일 때마다 갱신 → 앱을 켜 둔 채 날짜가 바뀌어도 오늘의 퍼즐이 바뀐다 */
+    private val today = MutableStateFlow(container.today())
 
     private val player = combine(
         container.player.hints,
@@ -96,30 +108,38 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** 마지막으로 연 퍼즐 → 아직 안 끝났으면 이어하기 카드 */
     private val continueItem = combine(container.player.lastPlayed, container.progress.statuses) { last, statuses -> last to statuses }
         .mapLatest { (last, statuses) ->
-            val (source, id) = last ?: return@mapLatest null
-            val status = statuses[id] ?: return@mapLatest null
+            val (source, id, day) = last ?: return@mapLatest null
+            val key = if (source == DAILY && day != null) dailyProgressId(day) else id
+            val status = statuses[key] ?: return@mapLatest null
             if (status.completed) return@mapLatest null
             runCatching {
                 val ref = container.content.puzzle(source, id)
                 val grid = Grid.fromRows(ref.puzzle.rows)
-                val saved = container.progress.load(id)
+                val saved = container.progress.load(key)
                 val marks = saved?.let { MarkCodec.decode(it.marks, grid.width * grid.height, maxOf(1, grid.colorCount)) }
                 val target = grid.filledCount().coerceAtLeast(1)
                 val filled = marks?.indices?.count { marks[it] > 0 && marks[it] == grid.cells[it] } ?: 0
-                val packTitle = if (source == DAILY) null else container.content.index().packs.firstOrNull { it.id == source }?.title
-                ContinueItem(ref.puzzle, source, if (source == DAILY) 0 else ref.position + 1, packTitle, filled.toFloat() / target)
+                val packTitle = when (source) {
+                    DAILY -> null
+                    // 무한 모드: "무한 모드 #번호" 를 그대로
+                    RANDOM -> ref.puzzle.title
+                    else -> container.content.index().packs.firstOrNull { it.id == source }?.title
+                }
+                val number = if (source == DAILY || source == RANDOM) 0 else ref.position + 1
+                ContinueItem(ref.puzzle, source, day, number, packTitle, filled.toFloat() / target)
             }.getOrNull()
         }
 
-    val state: StateFlow<HomeUiState> = combine(content, kind, container.progress.statuses, player, continueItem) { loaded, kind, statuses, p, cont ->
-        if (loaded == null) return@combine HomeUiState(loading = true, kind = kind)
-        val (index, daily) = loaded
-        val today = container.today()
+    val state: StateFlow<HomeUiState> = combine(
+        combine(content, today, ::Pair), kind, container.progress.statuses, player, continueItem,
+    ) { (result, today), kind, statuses, p, cont ->
+        if (result == null) return@combine HomeUiState(loading = true, kind = kind)
+        val (index, daily) = result.getOrNull() ?: return@combine HomeUiState(loading = false, error = true, kind = kind)
         val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), today)
         val dailyPuzzle = daily.puzzles[DailyCalendar.puzzlePosition(todayIndex, daily.puzzles.size)]
-        val dailyStatus = statuses[dailyPuzzle.id]
-        val completedByPack = statuses.values.filter { it.completed }.groupingBy { it.source }.eachCount()
-        val completedTotal = statuses.values.count { it.completed }
+        val dailyStatus = statuses[dailyProgressId(todayIndex)]
+        val completedByPack = statuses.values.filter { it.everSolved }.groupingBy { it.source }.eachCount()
+        val completedTotal = statuses.values.count { it.everSolved }
         val sections = index.packs
             .filter { it.kind == kind }
             .groupBy { it.theme }
@@ -135,9 +155,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             }
         HomeUiState(
             loading = false,
-            daily = DailyItem(dailyPuzzle, today, dailyStatus?.completed == true, dailyStatus != null && !dailyStatus.completed),
-            // 데일리는 위 카드에서 이어할 수 있으므로 이어하기 카드에서 뺀다
-            continueItem = cont?.takeIf { it.puzzle.id != dailyPuzzle.id },
+            daily = DailyItem(dailyPuzzle, todayIndex, today, dailyStatus?.completed == true, dailyStatus != null && !dailyStatus.completed),
+            // 오늘의 데일리는 위 카드에서 이어할 수 있으므로 이어하기 카드에서 뺀다
+            continueItem = cont?.takeIf { it.day != todayIndex },
             streak = p.streak.displayed(todayIndex),
             streakLost = if (p.streak.canRestore(todayIndex)) p.streak.current else null,
             hints = p.hints,
@@ -151,14 +171,31 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
+        load()
+    }
+
+    private fun load() {
         viewModelScope.launch {
-            try {
-                content.value = container.content.index() to container.content.daily()
-            } catch (e: Exception) {
-                Log.e("HomeViewModel", "content load failed", e)
-            }
+            content.value = runCatching { container.content.index() to container.content.daily() }
+                .onFailure { Log.e("HomeViewModel", "content load failed", it) }
         }
-        viewModelScope.launch { container.player.refillHints(container.today().toEpochDay()) }
+    }
+
+    fun retry() {
+        content.value = null
+        load()
+    }
+
+    /** 화면이 보일 때마다: 날짜 갱신, 날짜가 바뀌었으면 무료 힌트 충전 */
+    fun onResume() {
+        val now = container.today()
+        today.value = now
+        viewModelScope.launch { container.player.refillHints(now.toEpochDay()) }
+    }
+
+    /** 무한 모드 시작: 이 크기의 다음 퍼즐 id 를 받아 연다 */
+    fun startEndless(size: Int, open: (puzzleId: String) -> Unit) {
+        viewModelScope.launch { open(randomPuzzleId(size, container.player.takeEndlessSeed(size))) }
     }
 
     fun selectKind(k: String) {
@@ -167,9 +204,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     /** 보상형 광고 시청 완료 후 호출 */
     fun restoreStreak() {
-        val daily = content.value?.second ?: return
+        val daily = content.value?.getOrNull()?.second ?: return
         val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), container.today())
         container.appScope.launch { container.player.restoreStreak(todayIndex) }
+    }
+
+    /** 홈에서 힌트 충전 광고를 다 봤을 때 */
+    fun onHintsEarned() {
+        container.appScope.launch { container.player.addHints(PlayerRepository.REWARDED_HINTS) }
     }
 
     fun dismissReminderCard() {

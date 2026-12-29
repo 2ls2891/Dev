@@ -21,4 +21,4 @@ scripts/run-android.sh         # 터미널만으로 에뮬레이터에 설치·�
 ./gradlew :app:bundleRelease   # 릴리즈 (app/admob.properties 의 운영 광고 ID 필요)
 ```
 
-빌드 환경: JDK 17+, Android SDK (compileSdk 37), Gradle wrapper 9.8.1, AGP 9.4.1, Kotlin 2.3.21
+빌드 환경: JDK 17+, Android SDK (compileSdk 37), Gradle wrapper 9.8.1, AGP 9.4.1, Kotlin 2.4.21

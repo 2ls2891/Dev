@@ -57,6 +57,9 @@ class Grid(val width: Int, val height: Int, val cells: IntArray) {
 
     fun filledCount(): Int = cells.count { it != 0 }
 
+    /** 한 줄(행·열)에 들어가는 단서 묶음 수의 최댓값. 너무 크면 폰 화면에서 단서를 읽기 어렵다 */
+    fun maxClueBlocks(): Int = maxOf(rowClues().maxOf { it.size }, colClues().maxOf { it.size })
+
     override fun equals(other: Any?): Boolean =
         other is Grid && width == other.width && height == other.height && cells.contentEquals(other.cells)
 

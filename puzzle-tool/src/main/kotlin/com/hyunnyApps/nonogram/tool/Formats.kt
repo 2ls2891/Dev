@@ -10,6 +10,8 @@ data class Candidate(
     val key: String,
     val name: String,
     val name_ko: String? = null,
+    val name_ja: String? = null,
+    val name_zh_hant: String? = null,
     val glyph: String = "",
     val unicode: String = "",
     val group: String = "",

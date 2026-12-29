@@ -30,6 +30,8 @@ data class PuzzleProgress(
     val hintsUsed: Int = 0,
     val completed: Boolean = false,
     val completedAtMs: Long? = null,
+    /** 광고 보고 "정답 보기"로 완성함 (최고 기록·연속 기록에 넣지 않는다) */
+    val revealed: Boolean = false,
 )
 
 @Serializable
@@ -37,7 +39,12 @@ data class PuzzleStatus(
     /** 팩 id 또는 "daily" (팩별 진행률 집계용) */
     val source: String,
     val completed: Boolean,
-)
+    /** 최고 기록(ms). 한 번이라도 풀었으면 있고, 다시 풀기를 해도 남는다 */
+    val bestMs: Long? = null,
+) {
+    /** 지금 완료 상태이거나 예전에 푼 적이 있다 (컬렉션·진행률·기록 기준) */
+    val everSolved: Boolean get() = completed || bestMs != null
+}
 
 /**
  * 퍼즐 진행 저장소. 퍼즐마다 파일 하나(progress/<id>.json), 목록 화면용 요약(progress/summary.json).
@@ -84,7 +91,9 @@ class ProgressRepository(rootDir: File, scope: CoroutineScope) {
         summaryLoaded.await()
         mutex.withLock {
             write(fileOf(id), json.encodeToString(PuzzleProgress.serializer(), progress))
-            val status = PuzzleStatus(source, progress.completed)
+            val prevBest = _statuses.value[id]?.bestMs
+            val best = if (progress.completed && !progress.revealed) minOf(prevBest ?: Long.MAX_VALUE, progress.elapsedMs) else prevBest
+            val status = PuzzleStatus(source, progress.completed, best)
             if (_statuses.value[id] != status) {
                 _statuses.update { it + (id to status) }
                 write(summaryFile, json.encodeToString(summarySerializer, _statuses.value))
@@ -92,14 +101,14 @@ class ProgressRepository(rootDir: File, scope: CoroutineScope) {
         }
     }
 
-    suspend fun delete(id: String) = withContext(Dispatchers.IO) {
+    /** 진행을 지우고 처음부터 (최고 기록은 남긴다) */
+    suspend fun reset(id: String) = withContext(Dispatchers.IO) {
         summaryLoaded.await()
         mutex.withLock {
             fileOf(id).delete()
-            if (id in _statuses.value) {
-                _statuses.update { it - id }
-                write(summaryFile, json.encodeToString(summarySerializer, _statuses.value))
-            }
+            val old = _statuses.value[id] ?: return@withLock
+            _statuses.update { if (old.bestMs != null) it + (id to old.copy(completed = false)) else it - id }
+            write(summaryFile, json.encodeToString(summarySerializer, _statuses.value))
         }
     }
 

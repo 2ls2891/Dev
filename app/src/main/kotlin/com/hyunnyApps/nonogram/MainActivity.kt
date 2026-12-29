@@ -1,5 +1,8 @@
 package com.hyunnyApps.nonogram
 
+import kotlinx.coroutines.launch
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import android.os.SystemClock
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
@@ -38,10 +41,15 @@ class MainActivity : ComponentActivity() {
     private var openDailyPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 시작 화면: 홈 콘텐츠를 읽는 동안 로딩 표시 대신 보여준다 (느린 기기에서도 최대 2.5초)
+        val splash = installSplashScreen()
+        val container = (application as NonogramApplication).container
+        val splashStart = SystemClock.uptimeMillis()
+        splash.setKeepOnScreenCondition { !container.content.homeReady && SystemClock.uptimeMillis() - splashStart < SPLASH_MAX_MS }
+        container.appScope.launch { runCatching { container.content.daily() } }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         applyOrientationPolicy()
-        val container = (application as NonogramApplication).container
         openDailyPending = savedInstanceState?.getBoolean(KEY_OPEN_DAILY_PENDING)
             ?: intent.getBooleanExtra(DailyReminder.EXTRA_OPEN_DAILY, false)
         val openDaily = openDailyPending
@@ -107,5 +115,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val LARGE_SCREEN_MIN_DP = 600
         const val KEY_OPEN_DAILY_PENDING = "open_daily_pending"
+        const val SPLASH_MAX_MS = 2_500L
     }
 }

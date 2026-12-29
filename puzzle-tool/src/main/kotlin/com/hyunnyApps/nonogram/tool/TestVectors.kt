@@ -83,8 +83,10 @@ fun writeTestVectors(outDir: File, packsDir: File) {
 
     // 3) 데일리 dayIndex (서머타임 경계 포함). 기기 현지 날짜 기준이므로 날짜만 비교한다
     val epoch = LocalDate.parse(index.daily.epoch)
-    val dates = listOf("2026-12-31", "2027-01-04", "2027-01-05", "2027-03-14", "2027-03-15", "2027-03-28",
-        "2027-10-31", "2027-11-07", "2028-02-29", "2028-03-01", "2029-01-04")
+    // 시작 전날·당일·다음날 + 서머타임·윤년 경계 날짜
+    val dates = listOf(epoch.minusDays(1), epoch, epoch.plusDays(1)).map { it.toString() } + listOf(
+        "2027-03-14", "2027-03-15", "2027-03-28", "2027-10-31", "2027-11-07", "2028-02-29", "2028-03-01", "2029-01-04",
+    )
     val daily = buildJsonArray {
         for (d in dates) add(buildJsonObject {
             put("epoch", epoch.toString())

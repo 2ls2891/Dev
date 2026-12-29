@@ -11,7 +11,13 @@ import kotlinx.serialization.json.Json
 const val FORMAT_VERSION = 1
 
 @Serializable
-data class Localized(val ko: String, val en: String)
+data class Localized(
+    val ko: String,
+    val en: String,
+    /** 일본어·중국어 번체 이름 (format 1에 나중에 더한 선택 필드). 없으면 앱이 영어 이름을 쓴다 */
+    val ja: String? = null,
+    val zhHant: String? = null,
+)
 
 @Serializable
 data class Picture(val palette: List<String>, val rows: List<String>)
@@ -88,4 +94,4 @@ data class DailySummary(val file: String, val epoch: String, val days: Int)
 data class SourceInfo(val id: String, val name: String, val license: String, val url: String, val version: String)
 
 /** 콘텐츠 JSON 파서. 앞으로 필드가 추가돼도 구버전 앱이 깨지지 않도록 모르는 키는 무시한다 */
-val ContentJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+val ContentJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }

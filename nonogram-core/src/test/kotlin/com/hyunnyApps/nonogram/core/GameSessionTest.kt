@@ -141,4 +141,64 @@ class GameSessionTest {
         assertEquals(5, r.displayed(22))
         assertEquals(Streak(6, 6, 22), r.onDailyCleared(22))
     }
+
+    @Test
+    fun autoCrossFillsSatisfiedLineAndUndoesTogether() {
+        val g = GameSession(heart).apply { autoCross = true }
+        g.beginStroke(idx(5, 3), 1)
+        g.endStroke()
+        assertEquals(listOf(-1, -1, -1, 1, -1, -1, -1), (0 until 7).map { g.markAt(idx(5, it)) })
+        // 열 3은 아직 만족하지 않으므로 다른 행은 그대로
+        assertEquals(Mark.UNKNOWN, g.markAt(idx(4, 3)))
+        assertTrue(g.undo())
+        assertEquals(List(7) { Mark.UNKNOWN }, (0 until 7).map { g.markAt(idx(5, it)) })
+    }
+
+    @Test
+    fun autoCrossDoesNotRestoreErasedCross() {
+        val g = GameSession(heart).apply { autoCross = true }
+        g.beginStroke(idx(5, 3), 1); g.endStroke()
+        g.beginStroke(idx(5, 0), Mark.CROSS); g.endStroke() // X 지우기
+        assertEquals(Mark.UNKNOWN, g.markAt(idx(5, 0)))
+    }
+
+    @Test
+    fun autoCrossOffByDefault() {
+        val g = GameSession(heart)
+        g.beginStroke(idx(5, 3), 1); g.endStroke()
+        assertEquals(Mark.UNKNOWN, g.markAt(idx(5, 0)))
+    }
+
+    @Test
+    fun strokeLengthFollowsSegment() {
+        val g = GameSession(heart)
+        assertEquals(0, g.strokeLength)
+        g.beginStroke(idx(1, 0), 1)
+        assertEquals(1, g.strokeLength)
+        g.extendStroke(idx(1, 4))
+        assertEquals(5, g.strokeLength)
+        g.extendStroke(idx(1, 2))
+        assertEquals(3, g.strokeLength)
+        g.endStroke()
+        assertEquals(0, g.strokeLength)
+    }
+
+    @Test
+    fun mistakeDetection() {
+        val g = GameSession(heart)
+        g.setMark(idx(0, 0), 1) // 빈칸을 칠함
+        g.setMark(idx(0, 1), Mark.CROSS) // 칠해야 할 칸에 X
+        g.setMark(idx(0, 2), 1)
+        assertTrue(g.isMistake(idx(0, 0)))
+        assertTrue(g.isMistake(idx(0, 1)))
+        assertFalse(g.isMistake(idx(0, 2)))
+        assertFalse(g.isMistake(idx(0, 3)))
+    }
+
+    @Test
+    fun maxClueBlocksCountsLongestLine() {
+        // 하트: 행 최대 2묶음(".11.11."), 열은 1~2묶음
+        assertEquals(2, heart.maxClueBlocks())
+        assertEquals(4, Grid.fromRows(listOf("1.1.1.1", ".......")).maxClueBlocks())
+    }
 }

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 일본어. 손글씨 글꼴(Gaegu)에 일본어 글자가 없어 일본어는 기기 기본 글꼴로 보인다 -->
+<resources>
+    <string name="app_name">ノノグラムノート</string>
+    <string name="back">戻る</string>
+    <string name="ok">OK</string>
+    <string name="cancel">キャンセル</string>
+    <string name="help">ヘルプ</string>
+    <string name="error_load">パズルを読み込めませんでした。</string>
+
+    <string name="level_1">入門</string>
+    <string name="level_2">かんたん</string>
+    <string name="level_3">ふつう</string>
+    <string name="level_4">むずかしい</string>
+    <string name="level_5">達人</string>
+    <string name="size_format">%1$d×%2$d</string>
+
+    <string name="stat_days">%1$d日</string>
+    <string name="stat_count">%1$d個</string>
+
+    <string name="tutorial_card_title">はじめてですか?</string>
+    <string name="tutorial_card_text">1分でルールを覚えられます</string>
+    <string name="tutorial_card_button">覚える</string>
+
+    <string name="home_daily_title">今日のパズル</string>
+    <string name="date_pattern">M月d日 EEEE</string>
+    <string name="home_daily_start">解く</string>
+    <string name="home_daily_continue">つづける</string>
+    <string name="home_daily_done">完成!絵を見る</string>
+    <string name="mode_mono_title">ベーシック</string>
+    <string name="mode_mono_desc">塗るマスと空白を見つけよう</string>
+    <string name="mode_color_title">カラー</string>
+    <string name="mode_color_desc">数字の色どおりに塗ろう</string>
+    <string name="section_count">%1$d問</string>
+    <string name="pack_volume">%1$d巻</string>
+    <string name="pack_progress">%1$d / %2$d</string>
+    <string name="pack_range">%1$s〜%2$s</string>
+    <string name="pack_header_progress">%2$d問中 %1$d問 完成</string>
+    <string name="tile_in_progress">挑戦中</string>
+
+    <string name="game_puzzle_number">%1$d番</string>
+    <string name="game_tool_fill">塗る</string>
+    <string name="game_tool_cross">空白マーク</string>
+    <string name="game_undo">元に戻す</string>
+    <string name="game_redo">やり直す</string>
+    <string name="game_hint">ヒント</string>
+    <string name="game_lines_done">そろった列 %1$d / %2$d</string>
+    <string name="game_coach">数字はその列で&lt;b&gt;続けて塗るマスの数&lt;/b&gt;です。ドラッグで何マスもまとめて塗れます。</string>
+    <string name="game_coach_zoom">大きな盤面は2本指で広げて拡大できます。</string>
+    <string name="game_time">タイム</string>
+    <string name="game_hints_label">使ったヒント</string>
+    <string name="game_next">次のパズル</string>
+    <string name="game_back_to_list">一覧へ</string>
+    <string name="game_restart">最初から</string>
+    <string name="game_restart_confirm">このパズルの進行状況が消えます。</string>
+
+    <string name="reward_title">ヒントがなくなりました</string>
+    <string name="reward_watch">広告を見る</string>
+    <string name="reward_loading">広告を読み込み中…</string>
+    <string name="reward_not_ready">広告の準備がまだできていません。少ししてからもう一度お試しください。</string>
+    <string name="hint_refill_title">ヒントを補充</string>
+    <!-- 막혔을 때 (보상형 광고) -->
+    <string name="stuck_title">行き詰まった？</string>
+    <string name="stuck_text">短い広告を見ると手助けがもらえます。</string>
+    <string name="stuck_check">まちがいを探す</string>
+    <string name="stuck_reveal">答えを見る</string>
+    <string name="stuck_reveal_note">答えを見て完成したパズルは、ベスト記録と連続記録に入りません。</string>
+    <string name="no_mistakes">今のところまちがいはありません！</string>
+    <string name="game_revealed">答えを見て完成しました</string>
+    <plurals name="mistakes_shown">
+        <item quantity="other">まちがい%1$d個を表示しました</item>
+    </plurals>
+    <plurals name="hint_more_desc">
+        <item quantity="other">広告を見てヒントを%1$d個もらう</item>
+    </plurals>
+
+    <string name="rules_title">遊び方</string>
+    <string name="rules_1_title">数字 = 続けて塗るマスの数</string>
+    <string name="rules_1_text">列の横に 3 とあれば、その列で3マス続けて塗ります。</string>
+    <string name="rules_2_title">数字が複数なら間をあける</string>
+    <string name="rules_2_text">2 1 なら、2マス塗って1マス以上あけ、1マス塗ります。この順番です。</string>
+    <string name="rules_3_title">空白とわかったマスは ✕</string>
+    <string name="rules_3_text">✕ は考える助けになります。答え合わせには影響しません。</string>
+    <string name="rules_4_title">すべての行と列をそろえる</string>
+    <string name="rules_4_text">どのパズルも推理だけで解けます。勘は不要。完成するとカラーの絵が現れます!</string>
+    <string name="rules_color_title">カラーパズル</string>
+    <string name="rules_color_text">数字の色がそのマスを塗る色です。違う色のかたまりはくっついていることもあります。</string>
+
+    <string name="tutorial_title">ルールを覚えよう</string>
+    <string name="tutorial_skip">スキップ</string>
+    <string name="tutorial_next">次へ</string>
+    <string name="tutorial_intro_title">数字で絵を描こう</string>
+    <string name="tutorial_intro_text">各列の数字をヒントにマスを塗ると、隠れた絵が現れます。</string>
+    <string name="tutorial_practice_title">やってみよう</string>
+    <string name="tutorial_practice_text">上の数字は縦の列、左の数字は横の行です。5 の列から始めましょう!</string>
+    <string name="tutorial_done_title">よくできました!🎉</string>
+    <string name="tutorial_done_button">はじめる</string>
+
+    <string name="settings_title">設定</string>
+    <string name="settings_privacy">プライバシー・広告の同意</string>
+    <string name="settings_rules">遊び方</string>
+    <string name="settings_licenses">オープンソースライセンス</string>
+    <string name="settings_test_ads">テスト広告(デバッグビルド)</string>
+    <string name="licenses_intro">このアプリは次のオープンソースソフトウェアとコンテンツを使用しています。</string>
+
+    <string name="settings_ink">塗る色</string>
+    <string name="settings_ink_desc">ベーシックパズルでマスを塗る色</string>
+    <string name="ink_0">墨</string>
+    <string name="ink_1">藍</string>
+    <string name="ink_2">森</string>
+    <string name="ink_3">ワイン</string>
+    <string name="ink_4">海</string>
+    <string name="ink_5">ココア</string>
+    <string name="gallery_title">マイコレクション</string>
+    <string name="gallery_progress">%2$,d個中 %1$,d個 収集</string>
+    <string name="gallery_empty_title">まだ絵がありません</string>
+    <string name="gallery_empty_text">パズルを完成させると、隠れたカラーの絵がここに集まります</string>
+    <string name="gallery_empty_button">パズルを解きに行く</string>
+    <string name="gallery_daily">今日のパズル</string>
+
+    <string name="reminder_channel_name">今日のパズル</string>
+    <string name="reminder_channel_desc">新しい今日のパズルの準備ができたらお知らせします</string>
+    <string name="reminder_title">今日のパズルが届きました ✏️</string>
+    <string name="reminder_text">ひと息ついて、絵を1枚描きませんか?</string>
+    <string name="reminder_text_streak">%1$d日連続をつなげましょう!</string>
+    <string name="settings_sound">効果音</string>
+    <string name="settings_haptic">バイブレーション</string>
+    <string name="settings_reminder">毎日のお知らせ</string>
+    <string name="settings_reminder_off">オフ</string>
+    <string name="reminder_hour_8">午前8時</string>
+    <string name="reminder_hour_12">正午</string>
+    <string name="reminder_hour_19">午後7時</string>
+    <string name="reminder_hour_21">午後9時</string>
+    <string name="reminder_denied">通知がオフになっています。システム設定で許可してください。</string>
+    <string name="reminder_card_title">1日1枚、描いてみませんか?</string>
+    <string name="reminder_card_text">今日のパズルが出たらお知らせします</string>
+    <string name="reminder_card_yes">お知らせを受け取る</string>
+    <string name="reminder_card_no">今はいい</string>
+    <string name="continue_title">続きを描く</string>
+    <string name="continue_progress">%1$d%% 塗った</string>
+    <string name="streak_lost_title">%1$d日連続が途切れました</string>
+    <string name="streak_lost_text">広告を見ると昨日も解いたことにします</string>
+    <string name="streak_keep">記録を守る</string>
+    <string name="streak_kept">記録を守りました!今日のパズルを解いて続けましょう</string>
+    <string name="stamp_text">よく\nできました</string>
+
+    <plurals name="reward_text">
+        <item quantity="other">短い広告を見るとヒントを%1$d個もらえます。無料ヒントも毎日3個補充されます。</item>
+    </plurals>
+    <plurals name="reward_granted">
+        <item quantity="other">ヒントを%1$d個もらいました!</item>
+    </plurals>
+
+    <string name="retry">もう一度</string>
+    <string name="stats_title">記録</string>
+    <string name="stats_daily_solved">解いた今日のパズル</string>
+    <string name="stats_current_streak">現在の連続</string>
+    <string name="stats_best_streak">最高の連続</string>
+    <string name="stats_average_time">平均タイム</string>
+    <string name="stats_fastest_time">最速タイム</string>
+    <string name="archive_title">過去のパズル</string>
+    <string name="archive_note">最近7日間は無料、それ以前は広告を見ると開きます。連続記録には数えません</string>
+    <string name="archive_empty">過去のパズルはまだありません。\nまた明日来てください!</string>
+    <string name="settings_auto_cross">空白を自動で ✕</string>
+    <string name="settings_auto_cross_desc">列を塗り終えたら、残りのマスに ✕ をつけます</string>
+    <string name="settings_show_mistakes">間違いを表示</string>
+    <string name="settings_show_mistakes_desc">間違って塗ったマスをすぐ赤で知らせます</string>
+
+    <string name="line_bar_hint">マスをタッチすると、その行と列のヒントがここに大きく出ます</string>
+    <string name="line_bar_row">横 %1$d</string>
+    <string name="line_bar_col">縦 %1$d</string>
+    <string name="zoom_in">拡大</string>
+    <string name="zoom_fit">全体</string>
+    <string name="board_description">パズル盤、%1$d×%2$d。ドラッグで塗り、2本指で拡大します</string>
+    <string name="game_best">ベスト</string>
+    <string name="game_new_record">ベスト更新!</string>
+    <string name="game_share">シェア</string>
+    <string name="share_text">ノノグラムノートで「%1$s」を%2$sで完成しました!</string>
+    <string name="share_chooser">絵をシェア</string>
+
+    <string name="archive_watch_to_open">広告を見て開く</string>
+    <string name="archive_unlocked">開きました!タップして解きましょう</string>
+
+    <string name="endless_title">エンドレス</string>
+    <string name="endless_desc">新しいパズルが無限に</string>
+    <string name="endless_pick_size">サイズを選んでください。新しいパズルがどんどん出ます。</string>
+    <string name="stats_endless_solved">解いたエンドレス</string>
+
+    <string name="badges_title">バッジ %1$d / %2$d</string>
+    <string name="badge_first">はじめての絵</string>
+    <string name="badge_solved">絵 %1$d枚</string>
+    <string name="badge_daily">今日のパズル %1$d回</string>
+    <string name="badge_streak">%1$d日連続</string>
+    <string name="badge_color">カラー %1$d枚</string>
+    <string name="badge_big">大きな絵 %1$d+</string>
+    <string name="badge_pack">ノート1冊</string>
+    <string name="badge_endless">エンドレス %1$d回</string>
+
+    <string name="tutorial_controls_title">ゲーム画面の使い方</string>
+    <string name="ctrl_fill_title">塗る</string>
+    <string name="ctrl_fill_text">「塗る」を選んでマスをタップ、またはドラッグでまとめて塗ります。塗ったマスから始めると消せます。</string>
+    <string name="ctrl_cross_title">空白マーク ✕</string>
+    <string name="ctrl_cross_text">空白だとわかったマスに✕をつけておくと迷いません。</string>
+    <string name="ctrl_undo_title">元に戻す・やり直す</string>
+    <string name="ctrl_undo_text">間違えてもいつでも戻せます。</string>
+    <string name="ctrl_hint_title">ヒント</string>
+    <string name="ctrl_hint_text">行き詰まったら、次にわかるマスを教えてくれます。無料ヒントは毎日補充されます。</string>
+    <string name="ctrl_zoom_title">大きな盤面</string>
+    <string name="ctrl_zoom_text">2本指で広げて拡大します。触った列のヒントは盤面の上に大きく表示され、そろった列の数字には線が引かれます。</string>
+    <string name="tutorial_show_answer">答えを見る</string>
+    <string name="tutorial_example_title">実際のパズルはこんな感じ</string>
+    <string name="tutorial_example_text">ヒントどおりにマスをすべて塗ると（左）、隠れた絵がカラーで現れます（右）！</string>
+    <string name="tutorial_example_color">カラーパズルは数字の色どおりにマスを塗ります。</string>
+</resources>

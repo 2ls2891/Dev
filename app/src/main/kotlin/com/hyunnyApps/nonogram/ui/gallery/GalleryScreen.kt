@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.ui.gallery
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -45,12 +46,13 @@ import com.hyunnyApps.nonogram.ui.components.text
 import com.hyunnyApps.nonogram.ui.theme.HandFont
 import com.hyunnyApps.nonogram.ui.theme.LocalNoteColors
 
-private val hand18 = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
+private val hand18 get() = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
 
 @Composable
 fun GalleryScreen(
     onBack: () -> Unit,
     onOpenPuzzle: (source: String, puzzleId: String) -> Unit,
+    onOpenDaily: (puzzleId: String, day: Long) -> Unit,
     viewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -63,7 +65,7 @@ fun GalleryScreen(
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = note.ink) }
             state.collected == 0 -> EmptyGallery(onBack)
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(Adaptive.tileMinSize(LocalConfiguration.current.screenWidthDp.dp)),
+                columns = GridCells.Adaptive(Adaptive.tileMinSize(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() })),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -80,7 +82,7 @@ fun GalleryScreen(
                     items(section.items, key = { "${section.source}-${it.puzzle.id}" }) { item ->
                         // 폴라로이드: 아래 여백이 넓은 사진 + 손글씨 제목
                         val tilt = ((item.puzzle.id.hashCode() % 5) - 2) * 0.6f
-                        PaperCard(rotation = tilt, onClick = { onOpenPuzzle(item.source, item.puzzle.id) }) {
+                        PaperCard(rotation = tilt, onClick = { if (item.day != null) onOpenDaily(item.puzzle.id, item.day) else onOpenPuzzle(item.source, item.puzzle.id) }) {
                             Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 PixelPicture(item.puzzle.reveal, Modifier.fillMaxWidth().aspectRatio(1f).padding(4.dp))
                                 Text(

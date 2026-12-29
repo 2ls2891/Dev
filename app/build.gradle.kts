@@ -12,6 +12,8 @@ object TestAds {
     const val APP_ID = "ca-app-pub-3940256099942544~3347511713"
     const val BANNER_ID = "ca-app-pub-3940256099942544/9214589741" // 적응형 배너
     const val REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+    const val INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+    const val APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
     const val PUBLISHER = "3940256099942544"
 }
 
@@ -27,6 +29,8 @@ val releaseAds = mapOf(
     "admob.appId" to admob("admob.appId"),
     "admob.bannerId" to admob("admob.bannerId"),
     "admob.rewardedId" to admob("admob.rewardedId"),
+    "admob.interstitialId" to admob("admob.interstitialId"),
+    "admob.appOpenId" to admob("admob.appOpenId"),
 )
 
 /** 릴리즈 광고 ID 문제 목록 (비어 있으면 정상) */
@@ -48,9 +52,9 @@ android {
         // ⚠️ 스토어에 한 번 올리면 바꿀 수 없다. (디버그 빌드는 .debug 가 붙어 운영 앱과 함께 설치 가능)
         applicationId = "com.hyunnyApps.nonogram"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        targetSdk = 37
+        versionCode = 2
+        versionName = "1.0.0"
 
         // 디버그 전용 UMP 테스트: ./gradlew installDebug -Pump.debugEea=true [-Pump.testDeviceId=해시ID]
         buildConfigField("boolean", "UMP_DEBUG_EEA", (providers.gradleProperty("ump.debugEea").orNull == "true").toString())
@@ -63,6 +67,8 @@ android {
             manifestPlaceholders["admobAppId"] = TestAds.APP_ID
             buildConfigField("String", "AD_BANNER_ID", "\"${TestAds.BANNER_ID}\"")
             buildConfigField("String", "AD_REWARDED_ID", "\"${TestAds.REWARDED_ID}\"")
+            buildConfigField("String", "AD_INTERSTITIAL_ID", "\"${TestAds.INTERSTITIAL_ID}\"")
+            buildConfigField("String", "AD_APP_OPEN_ID", "\"${TestAds.APP_OPEN_ID}\"")
             buildConfigField("boolean", "TEST_ADS", "true")
         }
         release {
@@ -72,6 +78,8 @@ android {
             manifestPlaceholders["admobAppId"] = releaseAds.getValue("admob.appId")
             buildConfigField("String", "AD_BANNER_ID", "\"${releaseAds.getValue("admob.bannerId")}\"")
             buildConfigField("String", "AD_REWARDED_ID", "\"${releaseAds.getValue("admob.rewardedId")}\"")
+            buildConfigField("String", "AD_INTERSTITIAL_ID", "\"${releaseAds.getValue("admob.interstitialId")}\"")
+            buildConfigField("String", "AD_APP_OPEN_ID", "\"${releaseAds.getValue("admob.appOpenId")}\"")
             buildConfigField("boolean", "TEST_ADS", "false")
             buildConfigField("boolean", "UMP_DEBUG_EEA", "false")
         }
@@ -158,7 +166,6 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons)
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.androidx.core.ktx)
@@ -166,12 +173,19 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
+    // 라이브러리(Compose 등)에 들어 있는 시작 성능 프로필을 설치 직후에도 적용 (첫 실행·스크롤 버벅임 감소)
+    implementation(libs.androidx.profileinstaller)
+    // 시작 화면(스플래시): Android 12 미만에서도 같은 모양
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.work.runtime)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+    // 앱 안에서 평점·리뷰 요청 (Google Play In-App Review)
+    implementation(libs.play.review)
 
     // Android 단위 테스트는 JUnit4 러너를 쓴다 (kotlin.test 애너테이션 → org.junit)
     testImplementation(kotlin("test-junit"))

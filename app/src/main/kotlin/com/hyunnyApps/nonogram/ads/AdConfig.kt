@@ -12,6 +12,9 @@ import com.hyunnyApps.nonogram.BuildConfig
 object AdConfig {
     const val BANNER_ID: String = BuildConfig.AD_BANNER_ID
     const val REWARDED_ID: String = BuildConfig.AD_REWARDED_ID
+    /** 전면(퍼즐 사이)·앱 오프닝(복귀): 빈도 규칙은 [FullScreenAdPolicy] */
+    const val INTERSTITIAL_ID: String = BuildConfig.AD_INTERSTITIAL_ID
+    const val APP_OPEN_ID: String = BuildConfig.AD_APP_OPEN_ID
     const val IS_TEST_ADS: Boolean = BuildConfig.TEST_ADS
 
     /**
@@ -26,6 +29,6 @@ object AdConfig {
     fun bannerSize(context: Context, widthDp: Int): AdSize =
         if (USE_LARGE_BANNER) AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp) else AdSize.BANNER
 
-    /** 퍼즐 게임 특성상 성인용 광고는 받지 않는다 */
+    /** 대상 연령이 13세 이상이라 광고도 T(Teen) 이하만 받는다. 성인용(MA) 광고는 받지 않는다 */
     const val MAX_CONTENT_RATING = com.google.android.gms.ads.RequestConfiguration.MAX_AD_CONTENT_RATING_T
 }

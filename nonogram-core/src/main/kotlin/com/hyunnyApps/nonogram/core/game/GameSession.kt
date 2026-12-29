@@ -83,6 +83,9 @@ class GameSession(val solution: Grid, initialMarks: IntArray? = null) {
     val canUndo get() = undoStack.isNotEmpty()
     val canRedo get() = redoStack.isNotEmpty()
 
+    /** 칸을 칠해 줄이 단서를 만족하면 그 줄의 남은 미정 칸을 X로 채운다 (같은 실행 취소 단위) */
+    var autoCross: Boolean = false
+
     // ---- 드래그 ----
 
     private var strokeStart = -1
@@ -92,6 +95,9 @@ class GameSession(val solution: Grid, initialMarks: IntArray? = null) {
     private val strokeOriginal = LinkedHashMap<Int, Int>()
 
     val isStroking get() = strokeStart >= 0
+
+    /** 진행 중인 드래그가 덮고 있는 칸 수 (드래그 중이 아니면 0) */
+    val strokeLength get() = if (isStroking) strokeOriginal.size else 0
 
     /** @param tool 칠할 색(1..C) 또는 Mark.CROSS */
     fun beginStroke(index: Int, tool: Int) {
@@ -131,10 +137,11 @@ class GameSession(val solution: Grid, initialMarks: IntArray? = null) {
     /** @return 이번 드래그로 실제 바뀐 칸이 있으면 true */
     fun endStroke(): Boolean {
         if (!isStroking) return false
-        val changes = strokeOriginal.mapNotNull { (i, before) -> if (marks[i] != before) Change(i, before, marks[i]) else null }
+        val changes = strokeOriginal.mapNotNullTo(ArrayList()) { (i, before) -> if (marks[i] != before) Change(i, before, marks[i]) else null }
         strokeStart = -1
         strokeOriginal.clear()
         if (changes.isEmpty()) return false
+        addAutoCrosses(changes)
         undoStack.addLast(changes)
         redoStack.clear()
         return true
@@ -197,9 +204,31 @@ class GameSession(val solution: Grid, initialMarks: IntArray? = null) {
         val before = marks[index]
         if (before == mark) return
         marks[index] = mark
-        undoStack.addLast(listOf(Change(index, before, mark)))
+        val changes = arrayListOf(Change(index, before, mark))
+        addAutoCrosses(changes)
+        undoStack.addLast(changes)
         redoStack.clear()
         version++
+    }
+
+    /**
+     * [autoCross] 가 켜져 있고 이번 변경에 칠한 칸이 있으면, 변경된 줄 중 단서를 만족한 줄의 미정 칸을 X로 채워 [changes] 에 더한다.
+     * 칠한 칸이 없을 때(X 지우기 등)는 하지 않는다 → 사용자가 지운 X를 바로 되살리지 않는다.
+     */
+    private fun addAutoCrosses(changes: MutableList<Change>) {
+        if (!autoCross || changes.none { it.after > 0 }) return
+        val targets = LinkedHashSet<Int>()
+        for (r in changes.mapTo(HashSet()) { it.index / width }) {
+            if (isRowSatisfied(r)) (0 until width).map { r * width + it }.filterTo(targets) { marks[it] == Mark.UNKNOWN }
+        }
+        for (c in changes.mapTo(HashSet()) { it.index % width }) {
+            if (isColSatisfied(c)) (0 until height).map { it * width + c }.filterTo(targets) { marks[it] == Mark.UNKNOWN }
+        }
+        for (i in targets) {
+            marks[i] = Mark.CROSS
+            changes += Change(i, Mark.UNKNOWN, Mark.CROSS)
+        }
+        if (targets.isNotEmpty()) version++
     }
 
     fun clearAll() {
@@ -239,7 +268,8 @@ class GameSession(val solution: Grid, initialMarks: IntArray? = null) {
 
     private fun correctMark(index: Int) = solution.cells[index].let { if (it == 0) Mark.CROSS else it }
 
-    private fun isMistake(index: Int): Boolean {
+    /** 정답과 다른 표시인지 (칠했는데 빈칸이거나 색이 다름, X인데 칠해야 함) */
+    fun isMistake(index: Int): Boolean {
         val m = marks[index]
         val s = solution.cells[index]
         return (m > 0 && m != s) || (m == Mark.CROSS && s != 0)

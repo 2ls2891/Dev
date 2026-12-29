@@ -41,7 +41,7 @@ class PackViewModel(savedState: SavedStateHandle, container: AppContainer) : Vie
                 val p = result.getOrThrow()
                 val tiles = p.puzzles.mapIndexed { i, puzzle ->
                     val st = statuses[puzzle.id]
-                    PuzzleTile(puzzle, i + 1, st?.completed == true, st != null)
+                    PuzzleTile(puzzle, i + 1, st?.everSolved == true, st != null)
                 }
                 PackUiState(false, false, p, tiles, tiles.count { it.completed })
             }

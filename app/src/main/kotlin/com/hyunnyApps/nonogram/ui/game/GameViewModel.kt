@@ -27,6 +27,9 @@ import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.data.PuzzleProgress
 import com.hyunnyApps.nonogram.data.PuzzleRef
+import com.hyunnyApps.nonogram.data.RANDOM
+import com.hyunnyApps.nonogram.data.dailyProgressId
+import com.hyunnyApps.nonogram.data.parseRandomPuzzleId
 import com.hyunnyApps.nonogram.core.Clue
 import com.hyunnyApps.nonogram.core.Grid
 import com.hyunnyApps.nonogram.core.daily.DailyCalendar
@@ -37,15 +40,25 @@ import com.hyunnyApps.nonogram.core.game.Mark
 import com.hyunnyApps.nonogram.core.game.MarkCodec
 import java.time.LocalDate
 
-/** 보드 그리기에 필요한 스냅샷. version 이 같으면 내용도 같다 */
+/**
+ * 보드 그리기에 필요한 스냅샷. 같은 세션(generation)에서 version 이 같으면 내용도 같다.
+ * 다시 풀기로 세션을 새로 만들면 version 이 0부터 다시 시작하므로 generation 도 비교한다.
+ */
 class BoardUi(
     val marks: IntArray,
+    val generation: Int,
     val version: Long,
     val rowDone: BooleanArray,
     val colDone: BooleanArray,
+    /** 실수 표시가 켜져 있으면 칸별 실수 여부, 꺼져 있으면 null */
+    val mistakes: BooleanArray? = null,
+    /** 드래그가 덮고 있는 칸 수 (드래그 중이 아니면 0) */
+    val strokeLength: Int = 0,
 ) {
-    override fun equals(other: Any?) = other is BoardUi && version == other.version
-    override fun hashCode() = version.hashCode()
+    override fun equals(other: Any?) = other is BoardUi && generation == other.generation && version == other.version &&
+        (mistakes != null) == (other.mistakes != null) && strokeLength == other.strokeLength
+
+    override fun hashCode() = (generation * 31 + version.hashCode()) * 31 + strokeLength
 }
 
 data class GameUiState(
@@ -56,6 +69,8 @@ data class GameUiState(
     /** 팩 안 번호(0부터) */
     val position: Int = 0,
     val dailyDate: LocalDate? = null,
+    /** 데일리를 연 날이 오늘인지 (지난 퍼즐이면 제목에 날짜를 보여준다) */
+    val isTodayDaily: Boolean = false,
     val rowClues: List<Clue> = emptyList(),
     val colClues: List<Clue> = emptyList(),
     val board: BoardUi? = null,
@@ -69,15 +84,27 @@ data class GameUiState(
     val lastHint: Hint? = null,
     /** 드래그 중인 칸 (해당 행·열 강조용). 없으면 -1 */
     val activeCell: Int = -1,
+    /** 마지막으로 만진 칸 (줄 단서 띠에 그 행·열 단서를 크게 보여준다). 없으면 -1 */
+    val focusCell: Int = -1,
     /** 아직 한 퍼즐도 완성하지 않은 사용자 → 안내 문구 표시 */
     val firstTimer: Boolean = false,
     val rewardOfferVisible: Boolean = false,
     val rewardedReady: Boolean = false,
+    /** "막혔나요?" 창 (틀린 칸 찾기·정답 보기) */
+    val stuckVisible: Boolean = false,
+    /** 설정에서 틀린 칸을 항상 보여주는 중 (틀린 칸 찾기가 필요 없음) */
+    val alwaysShowMistakes: Boolean = false,
+    /** 정답 보기로 완성함 */
+    val revealed: Boolean = false,
     val elapsedMs: Long = 0,
     val completed: Boolean = false,
     /** 이번에 막 완성했는지 (완성 연출은 이때만 재생, 다시 열면 바로 결과 화면) */
     val justCompleted: Boolean = false,
     val nextId: String? = null,
+    /** 이 퍼즐의 최고 기록 (푼 적 없으면 null) */
+    val bestMs: Long? = null,
+    /** 방금 푼 기록이 최고 기록을 갱신했는지 */
+    val newRecord: Boolean = false,
 )
 
 /** 소리·진동·반짝임 등 화면 연출용 일회성 이벤트 */
@@ -92,6 +119,8 @@ sealed interface GameFeedback {
 sealed interface GameMessage {
     data class HintsGranted(val count: Int) : GameMessage
     data object AdNotReady : GameMessage
+    data object NoMistakes : GameMessage
+    data class MistakesShown(val count: Int) : GameMessage
 }
 
 /**
@@ -105,6 +134,13 @@ class GameViewModel(
 ) : ViewModel() {
     private val source: String = checkNotNull(savedState[ARG_SOURCE])
     private val puzzleId: String = checkNotNull(savedState[ARG_PUZZLE_ID])
+    /** 데일리를 연 날의 dayIndex (없으면 오늘) */
+    private val argDay: Long = savedState[ARG_DAY] ?: NO_DAY
+
+    /** 진행 저장 키: 팩 퍼즐은 퍼즐 id, 데일리는 날짜별 키 (load 에서 확정) */
+    private var progressId: String = puzzleId
+    /** 데일리면 이 판의 dayIndex */
+    private var dailyDay: Long? = null
 
     private val _state = MutableStateFlow(GameUiState(source = source))
     val state: StateFlow<GameUiState> = _state.asStateFlow()
@@ -121,7 +157,14 @@ class GameViewModel(
     val message: StateFlow<GameMessage?> = _message.asStateFlow()
 
     private var session: GameSession? = null
+    /** 세션을 새로 만들 때마다 증가 (BoardUi 비교용) */
+    private var generation = 0
     private var ref: PuzzleRef? = null
+    private var hintJob: Job? = null
+
+    // 설정
+    private var autoCross = true
+    private var showMistakes = false
 
     // 타이머: 화면이 보이는 동안만 흐른다
     private var resumed = false
@@ -135,11 +178,32 @@ class GameViewModel(
     private var hasSavedProgress = false
     private var completedAtMs: Long? = null
 
+    // 막혔을 때 (보상형 광고)
+    /** 틀린 칸 찾기를 한 순간 틀려 있던 칸. 고치면 표시가 사라지고, 그 뒤 새로 틀린 칸은 표시하지 않는다 */
+    private var checkedMistakes: BooleanArray? = null
+    private var revealed = false
+
     init {
         viewModelScope.launch { load() }
         viewModelScope.launch { container.player.hints.collect { n -> _state.update { it.copy(hints = n) } } }
         viewModelScope.launch {
-            container.progress.statuses.collect { st -> _state.update { it.copy(firstTimer = st.values.none { s -> s.completed }) } }
+            container.progress.statuses.collect { st -> _state.update { it.copy(firstTimer = st.values.none { s -> s.everSolved }) } }
+        }
+        // 화면의 힌트 개수가 날짜 변경 전 값으로 남지 않도록 들어올 때 충전
+        viewModelScope.launch { container.player.refillHints(container.today().toEpochDay()) }
+        viewModelScope.launch {
+            container.player.autoCross.collect { on ->
+                autoCross = on
+                session?.autoCross = on
+            }
+        }
+        viewModelScope.launch {
+            container.player.showMistakes.collect { on ->
+                val changed = showMistakes != on
+                showMistakes = on
+                _state.update { it.copy(alwaysShowMistakes = on) }
+                if (changed) publishBoard()
+            }
         }
         viewModelScope.launch {
             container.rewarded.state.collect { s -> _state.update { it.copy(rewardedReady = s == RewardedState.READY) } }
@@ -149,28 +213,42 @@ class GameViewModel(
     private suspend fun load() {
         try {
             val r = container.content.puzzle(source, puzzleId)
+            var dailyDate: LocalDate? = null
+            var isToday = false
+            if (source == DAILY) {
+                val epoch = LocalDate.parse(container.content.daily().epoch)
+                val todayIndex = DailyCalendar.dayIndex(epoch, container.today())
+                val day = argDay.takeIf { it != NO_DAY } ?: todayIndex
+                dailyDay = day
+                dailyDate = epoch.plusDays(day)
+                isToday = day == todayIndex
+                progressId = dailyProgressId(day)
+            }
             val grid = Grid.fromRows(r.puzzle.rows)
-            val saved = container.progress.load(puzzleId)?.takeIf { it.w == grid.width && it.h == grid.height }
+            val saved = container.progress.load(progressId)?.takeIf { it.w == grid.width && it.h == grid.height }
             val marks = saved?.let { MarkCodec.decode(it.marks, grid.width * grid.height, maxOf(1, grid.colorCount)) }
-            val s = GameSession(grid, marks)
+            val s = GameSession(grid, marks).also { it.autoCross = autoCross }
             ref = r
             session = s
             accumulatedMs = saved?.elapsedMs ?: 0
             hasSavedProgress = saved != null
             completedAtMs = saved?.completedAtMs
+            revealed = saved?.revealed == true
             savedVersion = s.version
-            val dailyDate = if (source == DAILY) dailyDateOf(r.position) else null
             _state.update {
                 it.copy(
                     loading = false,
                     puzzle = r.puzzle,
                     position = r.position,
                     dailyDate = dailyDate,
+                    isTodayDaily = isToday,
+                    bestMs = container.progress.statuses.value[progressId]?.bestMs,
                     rowClues = s.rowClues,
                     colClues = s.colClues,
                     colorCount = s.colorCount,
                     hintsUsed = saved?.hintsUsed ?: 0,
                     completed = saved?.completed == true,
+                    revealed = revealed,
                     elapsedMs = accumulatedMs,
                     nextId = r.nextId,
                 )
@@ -178,21 +256,14 @@ class GameViewModel(
             publishBoard()
             snapshotDoneLines()
             if (resumed) startTimer()
-            container.appScope.launch { container.player.setLastPlayed(source, puzzleId) }
+            container.appScope.launch {
+                container.player.setLastPlayed(source, puzzleId, dailyDay)
+                parseRandomPuzzleId(puzzleId)?.takeIf { source == RANDOM }?.let { (size, seed) -> container.player.noteEndlessSeed(size, seed) }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "load failed: $source/$puzzleId", e)
             _state.update { it.copy(loading = false, error = true) }
         }
-    }
-
-    /** 데일리 일정 위치 → 화면에 보여줄 날짜 (오늘 일정이면 오늘) */
-    private suspend fun dailyDateOf(position: Int): LocalDate {
-        val daily = container.content.daily()
-        val today = container.today()
-        val epoch = LocalDate.parse(daily.epoch)
-        val todayIndex = DailyCalendar.dayIndex(epoch, today)
-        return if (DailyCalendar.puzzlePosition(todayIndex, daily.puzzles.size) == position) today
-        else epoch.plusDays(position.toLong())
     }
 
     private fun publishBoard() {
@@ -201,13 +272,25 @@ class GameViewModel(
             it.copy(
                 board = BoardUi(
                     s.marksSnapshot(),
+                    generation,
                     s.version,
                     BooleanArray(s.height) { r -> s.isRowSatisfied(r) },
                     BooleanArray(s.width) { c -> s.isColSatisfied(c) },
+                    mistakesToShow(s),
+                    s.strokeLength,
                 ),
                 canUndo = s.canUndo,
                 canRedo = s.canRedo,
             )
+        }
+    }
+
+    private fun mistakesToShow(s: GameSession): BooleanArray? {
+        val checked = checkedMistakes
+        return when {
+            showMistakes -> BooleanArray(s.width * s.height) { i -> s.isMistake(i) }
+            checked != null -> BooleanArray(s.width * s.height) { i -> checked[i] && s.isMistake(i) }
+            else -> null
         }
     }
 
@@ -224,7 +307,7 @@ class GameViewModel(
         val s = editable() ?: return
         val before = s.markAt(index)
         s.beginStroke(index, _state.value.tool)
-        _state.update { it.copy(activeCell = index) }
+        _state.update { it.copy(activeCell = index, focusCell = index) }
         publishBoard()
         if (s.markAt(index) != before) _feedback.tryEmit(GameFeedback.Painted(s.markAt(index) == Mark.CROSS))
     }
@@ -234,7 +317,7 @@ class GameViewModel(
         if (!s.isStroking) return
         val before = s.version
         s.extendStroke(index)
-        if (_state.value.activeCell != index) _state.update { it.copy(activeCell = index) }
+        if (_state.value.activeCell != index) _state.update { it.copy(activeCell = index, focusCell = index) }
         if (s.version != before) {
             publishBoard()
             _feedback.tryEmit(GameFeedback.Painted(_state.value.tool == Mark.CROSS))
@@ -291,12 +374,21 @@ class GameViewModel(
 
     fun requestHint() {
         val s = editable() ?: return
-        viewModelScope.launch {
-            if (!container.player.consumeHint()) {
+        if (hintJob?.isActive == true) return
+        // 남은 칸이 없을 만큼 다 풀린 상태면 힌트를 쓰지 않는다
+        if (s.findHint() == null) return
+        hintJob = viewModelScope.launch {
+            if (!container.player.consumeHint(container.today().toEpochDay())) {
+                container.rewarded.preload()
                 _state.update { it.copy(rewardOfferVisible = true) }
                 return@launch
             }
-            val hint = s.findHint() ?: return@launch
+            // 힌트를 차감하는 동안 판이 바뀌었을 수 있으므로 다시 찾는다. 없으면 돌려준다
+            val hint = s.takeIf { it === session && !_state.value.completed }?.findHint()
+            if (hint == null) {
+                container.appScope.launch { container.player.addHints(1) }
+                return@launch
+            }
             s.setMark(hint.index, hint.mark)
             _state.update { it.copy(lastHint = hint, hintsUsed = it.hintsUsed + 1) }
             publishBoard()
@@ -308,11 +400,63 @@ class GameViewModel(
 
     fun dismissRewardOffer() = _state.update { it.copy(rewardOfferVisible = false) }
 
-    /** 광고 시청 완료 콜백 (화면에서 RewardedAdManager.show 의 onRewarded 로 연결) */
-    fun onRewardEarned() {
-        container.appScope.launch { container.player.addHints(PlayerRepository.REWARDED_HINTS) }
+    /**
+     * 광고 시청 완료 콜백 (화면에서 RewardedAdManager.show 의 onRewarded 로 연결)
+     * @param useNow 힌트가 없어서 광고를 본 경우 받은 힌트 하나를 바로 쓴다 (미리 충전할 때는 false)
+     */
+    fun onRewardEarned(useNow: Boolean = true) {
+        val grant = container.appScope.launch { container.player.addHints(PlayerRepository.REWARDED_HINTS) }
         _state.update { it.copy(rewardOfferVisible = false) }
         _message.value = GameMessage.HintsGranted(PlayerRepository.REWARDED_HINTS)
+        if (!useNow) return
+        viewModelScope.launch {
+            grant.join()
+            requestHint()
+        }
+    }
+
+    // ---- 막혔을 때: 틀린 칸 찾기 / 정답 보기 (보상형 광고) ----
+
+    fun openStuck() {
+        if (editable() == null) return
+        container.rewarded.preload()
+        _state.update { it.copy(stuckVisible = true) }
+    }
+
+    fun dismissStuck() = _state.update { it.copy(stuckVisible = false) }
+
+    /** 지금 틀린 칸이 있는지. 없으면 광고 없이 바로 알려준다 */
+    fun hasMistakes(): Boolean {
+        val s = editable() ?: return false
+        return (0 until s.width * s.height).any(s::isMistake)
+    }
+
+    fun onNoMistakes() {
+        _message.value = GameMessage.NoMistakes
+    }
+
+    fun onMistakeCheckEarned() {
+        val s = editable() ?: return
+        val checked = BooleanArray(s.width * s.height) { i -> s.isMistake(i) }
+        checkedMistakes = checked
+        publishBoard()
+        _message.value = GameMessage.MistakesShown(checked.count { it })
+    }
+
+    /** 정답대로 채우고 완성한다. 최고 기록·연속 기록에는 넣지 않는다 */
+    fun onRevealEarned() {
+        val s = editable() ?: return
+        val marks = s.marksSnapshot()
+        for (i in marks.indices) {
+            val answer = s.solution.cells[i]
+            val mark = marks[i]
+            if (answer != 0 && mark != answer) s.setMark(i, answer)
+            else if (answer == 0 && mark > 0) s.setMark(i, Mark.CROSS)
+        }
+        revealed = true
+        _state.update { it.copy(revealed = true) }
+        publishBoard()
+        checkCompleted()
     }
 
     fun onAdNotReady() {
@@ -330,17 +474,24 @@ class GameViewModel(
         if (_state.value.completed || !s.isSolved()) return
         stopTimer()
         completedAtMs = System.currentTimeMillis()
-        _state.update { it.copy(completed = true, justCompleted = true, lastHint = null, activeCell = -1, elapsedMs = accumulatedMs) }
+        val elapsed = accumulatedMs
+        val prevBest = container.progress.statuses.value[progressId]?.bestMs
+        // 정답 보기로 완성한 판은 기록에 넣지 않는다
+        val counts = !revealed
+        _state.update {
+            it.copy(
+                completed = true, justCompleted = true, lastHint = null, activeCell = -1, elapsedMs = elapsed,
+                bestMs = if (counts) minOf(prevBest ?: Long.MAX_VALUE, elapsed) else prevBest,
+                newRecord = counts && prevBest != null && elapsed < prevBest,
+            )
+        }
         _feedback.tryEmit(GameFeedback.Completed)
-        val r = ref ?: return
-        if (r.source == DAILY) {
+        val day = dailyDay
+        if (day != null && counts) {
             container.appScope.launch {
-                val daily = container.content.daily()
-                val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), container.today())
+                val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(container.content.daily().epoch), container.today())
                 // 오늘의 데일리를 푼 경우에만 연속 기록에 반영
-                if (DailyCalendar.puzzlePosition(todayIndex, daily.puzzles.size) == r.position) {
-                    container.player.onDailyCleared(todayIndex)
-                }
+                if (day == todayIndex) container.player.onDailyCleared(todayIndex)
             }
         }
         saveNow()
@@ -348,16 +499,21 @@ class GameViewModel(
 
     fun restart() {
         val r = ref ?: return
-        val fresh = GameSession(Grid.fromRows(r.puzzle.rows))
+        val fresh = GameSession(Grid.fromRows(r.puzzle.rows)).also { it.autoCross = autoCross }
+        // 예약된 저장이 지운 뒤에 옛 내용을 다시 쓰지 않도록 취소
+        saveJob?.cancel()
         session = fresh
+        generation++
         accumulatedMs = 0
         savedVersion = fresh.version
         completedAtMs = null
-        _state.update { it.copy(completed = false, justCompleted = false, elapsedMs = 0, hintsUsed = 0, lastHint = null) }
+        revealed = false
+        checkedMistakes = null
+        _state.update { it.copy(completed = false, justCompleted = false, revealed = false, elapsedMs = 0, hintsUsed = 0, lastHint = null, newRecord = false, focusCell = -1) }
         publishBoard()
         snapshotDoneLines()
         if (resumed) startTimer()
-        container.appScope.launch { container.progress.delete(puzzleId) }
+        container.appScope.launch { container.progress.reset(progressId) }
         hasSavedProgress = false
     }
 
@@ -420,8 +576,10 @@ class GameViewModel(
             hintsUsed = st.hintsUsed,
             completed = st.completed,
             completedAtMs = completedAtMs,
+            revealed = revealed,
         )
-        container.appScope.launch { container.progress.save(puzzleId, source, progress) }
+        val id = progressId
+        container.appScope.launch { container.progress.save(id, source, progress) }
     }
 
     override fun onCleared() {
@@ -432,6 +590,9 @@ class GameViewModel(
     companion object {
         const val ARG_SOURCE = "source"
         const val ARG_PUZZLE_ID = "puzzleId"
+        const val ARG_DAY = "day"
+        /** 데일리가 아니거나 날짜를 넘기지 않음 */
+        const val NO_DAY = Long.MIN_VALUE
         private const val TAG = "GameViewModel"
 
         val Factory = viewModelFactory {

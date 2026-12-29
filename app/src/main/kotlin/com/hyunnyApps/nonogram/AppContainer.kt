@@ -5,12 +5,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import com.hyunnyApps.nonogram.ads.AdsManager
+import com.hyunnyApps.nonogram.ads.AppOpenAdManager
+import com.hyunnyApps.nonogram.ads.FullScreenAdPolicy
+import com.hyunnyApps.nonogram.ads.InterstitialAdManager
 import com.hyunnyApps.nonogram.ads.ConsentManager
 import com.hyunnyApps.nonogram.ads.RewardedAdManager
 import com.hyunnyApps.nonogram.data.ContentRepository
 import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.data.ProgressRepository
 import com.hyunnyApps.nonogram.feedback.SoundManager
+import com.hyunnyApps.nonogram.review.ReviewPrompter
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -25,7 +29,13 @@ class AppContainer(app: Application) {
 
     val consent = ConsentManager(app)
     val ads = AdsManager(app, consent, appScope)
-    val rewarded = RewardedAdManager(app, ads, appScope)
+    /** 전면형 광고(전면·앱 오프닝·보상형) 빈도 규칙 */
+    val adPolicy = FullScreenAdPolicy()
+    private val solvedCount = { progress.statuses.value.values.count { it.everSolved } }
+    val rewarded = RewardedAdManager(app, ads, appScope, adPolicy)
+    val interstitial = InterstitialAdManager(app, ads, adPolicy, appScope, solvedCount)
+    val appOpen = AppOpenAdManager(app, ads, adPolicy, appScope, solvedCount)
+    val review = ReviewPrompter(app, player, appScope, solvedCount) { today() }
 
     val sound = SoundManager(app).also { s ->
         appScope.launch { player.soundOn.collect { s.enabled = it } }

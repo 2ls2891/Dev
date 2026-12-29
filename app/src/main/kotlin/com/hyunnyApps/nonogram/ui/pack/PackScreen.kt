@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.ui.pack
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,7 @@ import com.hyunnyApps.nonogram.ui.components.text
 import com.hyunnyApps.nonogram.ui.theme.HandFont
 import com.hyunnyApps.nonogram.ui.theme.LocalNoteColors
 
-private val hand18 = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
+private val hand18 get() = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
 
 @Composable
 fun PackScreen(
@@ -66,7 +67,7 @@ fun PackScreen(
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = note.ink) }
             state.error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.error_load)) }
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(Adaptive.tileMinSize(LocalConfiguration.current.screenWidthDp.dp)),
+                columns = GridCells.Adaptive(Adaptive.tileMinSize(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() })),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

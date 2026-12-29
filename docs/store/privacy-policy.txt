@@ -1,0 +1,64 @@
+Nonogram Notebook — Privacy Policy
+Effective: October 18, 2026 · Last updated: October 18, 2026
+
+HyunnyApps provides Nonogram Notebook (Android package: com.hyunnyApps.nonogram) as a free puzzle game supported by advertising. This policy explains the information stored on your device and information processed through advertising and platform services. No account is required.
+
+Game data on your device
+Your puzzle progress, saved boards (filled and crossed-out cells), completed puzzles, best times, hint use, daily puzzle results and streak records, unlocked past daily puzzles, endless-mode progress and the puzzle you last played are stored on your device. Badges and statistics are calculated from these records on your device.
+
+Hint balances and daily refill dates, game settings (such as fill color, sound, vibration, automatic cross marks, mistake highlighting and the daily reminder time), whether you have seen the how-to-play guide, and language preferences are also stored locally. The app does not create an online profile or account.
+
+We do not receive your save, upload it to a game server, or upload your scores to an online ranking service. There is no account-based cloud synchronization. Android automatic app backup is enabled for this app, so depending on your device and Google account backup settings, your local game data may be included in your Android backup and restored when you reinstall the app. This backup is handled by Google under its own policies; we do not receive it. Gameplay and previously saved progress work offline; advertising and consent services require an internet connection.
+
+Advertising and network use
+The app uses Google AdMob (Google Mobile Ads SDK) for banner ads, interstitial ads, app-open ads and optional rewarded ads, and Google's User Messaging Platform (UMP) for consent management where required. Interstitial ads may appear only when you leave the result screen after finishing a puzzle, and app-open ads may appear only when you return to the app after it has been in the background for a while. Both are limited in frequency and are not shown to new players until they have solved a few puzzles.
+
+Google's advertising SDK collects and shares advertising-related information according to its configuration, available identifiers and your privacy choices. This can include your IP address, which can indicate approximate location; app and ad interactions, such as launches, taps and video views; diagnostic and performance information; and device or other identifiers, such as the Android advertising ID and app set ID. Where applicable, Google may also process other identifiers related to accounts signed in on the device. These data support advertising, analytics and fraud prevention. The SDK encrypts its data in transit using TLS. Approximate location inferred from an IP address does not mean the app requests GPS or precise location access.
+
+Depending on your region, consent and Android privacy settings, advertising may be personalized or restricted. A consent message is presented when required by Google's consent service. When available and required, you can reopen Settings → Privacy & ad consent in the app. Android's privacy and advertising settings may also let you reset or delete your advertising ID and manage advertising-related preferences, depending on your device and Android version. The app is intended for users aged 13 and older, and ad content is limited to Google's Teen rating or lower; ads rated Mature are not requested.
+
+Google explains its processing and available controls here:
+* Google Privacy Policy: https://policies.google.com/privacy
+* Google advertising information: https://policies.google.com/technologies/ads
+
+Optional rewards
+Rewarded ads are optional. Before you choose to watch, the app explains the reward, such as adding hints, highlighting mistakes, showing a puzzle's answer, keeping a broken daily streak, or unlocking an older past daily puzzle. Advertising rewards are granted only after the advertising SDK confirms that they were earned. A failed, unavailable or unearned ad does not grant a reward.
+
+Free hints refill every day without watching ads, and recent past daily puzzles can be played without ads. Rewards are in-game benefits and cannot be exchanged for money or transferred to another person.
+
+Daily reminder
+If you turn on the daily reminder, the app asks for notification permission (on Android 13 and later) and schedules a notification on your device. Scheduling uses Android's background work service on your device; no data is sent to us for this. You can turn the reminder off in Settings or block notifications in Android settings at any time.
+
+Sharing pictures
+If you tap Share on a finished puzzle, the app creates an image of that picture in the app's temporary storage and passes it, with a short message, to the app you choose in Android's share sheet. We do not receive the image. The app you choose handles it under its own policies.
+
+Play statistics
+Play statistics, records and badges are used locally to show your progress. This version does not include a separate developer analytics or crash-reporting service and does not request Google Play ratings or reviews. Advertising SDK diagnostics are described above.
+
+Sharing and retention
+We do not sell your local game save or provide its contents to advertisers. Google and its advertising partners may process advertising-related data as described in their policies. We may receive advertising performance reports through AdMob.
+
+Local game records remain on your device until the app's storage is cleared or the app is uninstalled (and, if Android backup is on, in your Android backup until it is deleted or expires under Google's policies). Google and its partners determine retention of information processed through their services according to their policies; deleting local game data does not delete information they have already processed.
+
+Permissions and purchases
+The app uses internet and network-state access for advertising and consent, notification permission only for the optional daily reminder, and background-work and wake-lock permissions included by Android's work scheduling library to deliver that reminder. Its advertising SDK also includes permissions for advertising identifiers and Android advertising services. The app does not request access to contacts, the microphone, the camera, photos or files, or location.
+
+There are no in-app purchases in this version, and we do not handle payment information.
+
+Deleting data and your choices
+You can delete local game progress, statistics, hints, reward records and preferences by clearing the app's storage in Android settings or uninstalling the app. Android menu names vary by device; look for Settings → Apps → Nonogram Notebook → Storage → Clear data or the equivalent option. To delete a backup copy, manage backups in your Google account or device backup settings. There is no account to delete.
+
+To manage data already processed by Google or advertising partners, use their privacy controls and the advertising choices described above. Where applicable law provides rights over personal information, you can contact us about information we hold, such as support correspondence, or contact the relevant service provider about information it processes.
+
+Support
+If you email us, we receive your email address and the information you choose to send. We use that information to respond and resolve your request and retain correspondence as reasonably needed for support and related follow-up, or applicable obligations. Please do not send sensitive information unless it is necessary for support.
+
+Children
+Nonogram Notebook is intended for users aged 13 and older and is not directed at children under 13. We do not ask children to submit personal information. If you believe a child has provided personal information to us, please contact us so we can address the matter.
+
+Changes
+If this policy changes, we will update this text and its "Last updated" date.
+
+Contact
+HyunnyApps
+Privacy questions: HyunnyApps@gmail.com

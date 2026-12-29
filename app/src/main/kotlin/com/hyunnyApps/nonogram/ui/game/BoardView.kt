@@ -16,6 +16,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -43,8 +49,10 @@ import kotlin.math.floor
 
 /**
  * 노노그램 보드.
- * - 한 손가락: 칠하기 드래그 (시작은 격자 안에서만, 진행 중에는 가장자리로 고정)
+ * - 한 손가락(격자): 칠하기 드래그 (시작은 격자 안에서만, 진행 중에는 가장자리로 고정)
+ * - 한 손가락(단서 영역): 화면에 다 들어가지 않는 단서를 밀어서 보기
  * - 두 손가락: 확대/이동. 드래그 중에 두 번째 손가락이 닿으면 그 드래그는 취소된다.
+ * 큰 판은 칸이 손가락으로 누를 만한 크기([BoardMetrics.AutoZoomCell])가 되도록 확대된 상태(왼쪽 위)로 시작한다.
  */
 @Composable
 fun BoardView(
@@ -66,14 +74,25 @@ fun BoardView(
     modifier: Modifier = Modifier,
     /** 방금 맞춘 줄 형광펜 효과 (0→1 진행) */
     flash: LineFlash? = null,
+    /** 큰 판을 확대된 상태로 시작할지 (완성 연출용 보드는 false) */
+    autoZoom: Boolean = true,
+    /** 값이 바뀔 때마다 전체 보기 ↔ 확대 를 오간다 (0 = 요청 없음) */
+    zoomToggle: Int = 0,
+    /** 화면 읽기 프로그램용 보드 설명 */
+    description: String? = null,
+    /** 확대 상태가 바뀔 때 (true = 확대됨) */
+    onZoomedChange: (Boolean) -> Unit = {},
+    /** 단서 영역이 차지할 수 있는 최대 비율 */
+    maxClueFraction: Float = BoardGeometry.MAX_CLUE_FRACTION,
 ) {
     val colors = LocalBoardColors.current
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val texts = remember(textMeasurer) { TextCache(textMeasurer) }
-    var scale by rememberSaveable(puzzleKey) { mutableFloatStateOf(1f) }
     var offsetX by rememberSaveable(puzzleKey) { mutableFloatStateOf(0f) }
     var offsetY by rememberSaveable(puzzleKey) { mutableFloatStateOf(0f) }
+    var clueScrollX by rememberSaveable(puzzleKey) { mutableFloatStateOf(0f) }
+    var clueScrollY by rememberSaveable(puzzleKey) { mutableFloatStateOf(0f) }
     val leftSlots = remember(rowClues) { rowClues.maxOf { it.size }.coerceAtLeast(1) }
     val topSlots = remember(colClues) { colClues.maxOf { it.size }.coerceAtLeast(1) }
 
@@ -84,14 +103,26 @@ fun BoardView(
         val minTouch = with(density) { 40.dp.toPx() }
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
-        val base = remember(widthPx, heightPx, columns, rows, leftSlots, topSlots, maxCell) {
-            BoardGeometry(widthPx, heightPx, columns, rows, leftSlots, topSlots, minSlot, maxSlot, maxCell = maxCell)
+        val base = remember(widthPx, heightPx, columns, rows, leftSlots, topSlots, maxCell, maxClueFraction) {
+            BoardGeometry(widthPx, heightPx, columns, rows, leftSlots, topSlots, minSlot, maxSlot, maxCell = maxCell, maxClueFraction = maxClueFraction)
         }
         // 손가락으로 정확히 누를 수 있는 크기까지 확대 가능
         val maxScale = (minTouch * 1.5f / base.baseCell).coerceAtLeast(1f)
+        val zoomedScale = BoardGeometry.autoZoomScale(base.baseCell, with(density) { BoardMetrics.AutoZoomCell.toPx() }, maxScale)
+        // 처음 열 때 배율 (큰 판은 확대된 채로 시작). 보드 크기를 알아야 하므로 여기서 기억한다
+        var scale by rememberSaveable(puzzleKey) { mutableFloatStateOf(if (autoZoom) zoomedScale else 1f) }
+        val zoomed = scale > 1.01f
+        val zoomedCallback by rememberUpdatedState(onZoomedChange)
+        LaunchedEffect(zoomed) { zoomedCallback(zoomed) }
+        LaunchedEffect(zoomToggle) {
+            if (zoomToggle == 0) return@LaunchedEffect
+            scale = if (scale > 1.01f) 1f else zoomedScale
+            offsetX = 0f
+            offsetY = 0f
+        }
         val geometry = BoardGeometry(
             widthPx, heightPx, columns, rows, leftSlots, topSlots, minSlot, maxSlot,
-            scale, offsetX, offsetY, maxScale, maxCell,
+            scale, offsetX, offsetY, maxScale, maxCell, clueScrollX, clueScrollY, maxClueFraction,
         )
         val currentGeometry by rememberUpdatedState(geometry)
         val currentEnabled by rememberUpdatedState(enabled)
@@ -105,16 +136,27 @@ fun BoardView(
         Canvas(
             Modifier
                 .size(boardWidthDp, boardHeightDp)
+                .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
                 .pointerInput(puzzleKey) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         var painting = false
+                        // 단서 영역을 한 손가락으로 밀면 넘치는 단서를 본다 (0 = 아님, 1 = 가로, 2 = 세로)
+                        var clueDrag = 0
+                        val g0 = currentGeometry
                         if (currentEnabled) {
-                            val index = currentGeometry.hit(down.position.x, down.position.y)
+                            val index = g0.hit(down.position.x, down.position.y)
                             if (index >= 0) {
                                 start(index)
                                 painting = true
                                 down.consume()
+                            }
+                        }
+                        if (!painting) {
+                            clueDrag = when {
+                                g0.maxClueScrollX > 0 && g0.inLeftClues(down.position.x, down.position.y) -> 1
+                                g0.maxClueScrollY > 0 && g0.inTopClues(down.position.x, down.position.y) -> 2
+                                else -> 0
                             }
                         }
                         while (true) {
@@ -122,6 +164,7 @@ fun BoardView(
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.isEmpty()) break
                             if (pressed.size >= 2) {
+                                clueDrag = 0
                                 if (painting) {
                                     cancel()
                                     painting = false
@@ -138,6 +181,12 @@ fun BoardView(
                             } else if (painting) {
                                 val p = pressed[0].position
                                 move(currentGeometry.hitClamped(p.x, p.y))
+                                pressed[0].consume()
+                            } else if (clueDrag != 0) {
+                                // 오른쪽(아래)으로 밀면 바깥쪽 단서가 드러난다
+                                val d = pressed[0].positionChange()
+                                if (clueDrag == 1) clueScrollX = (clueScrollX + d.x).coerceIn(0f, currentGeometry.maxClueScrollX)
+                                else clueScrollY = (clueScrollY + d.y).coerceIn(0f, currentGeometry.maxClueScrollY)
                                 pressed[0].consume()
                             }
                         }
@@ -162,18 +211,23 @@ private fun DrawScope.drawFlash(p: Float, x: Float, y: Float, w: Float, h: Float
     else drawRect(color, Offset(x + w * 0.12f, y), Size(w * 0.76f, h * sweep))
 }
 
-/** 단서 숫자 레이아웃 캐시 (같은 숫자·크기는 한 번만 측정) */
+/** 단서 숫자 레이아웃 캐시 (같은 숫자·크기는 한 번만 측정). 확대 중엔 크기가 계속 바뀌므로 크기를 반올림하고 개수를 제한한다 */
 private class TextCache(val measurer: TextMeasurer) {
     private val cache = HashMap<Long, TextLayoutResult>()
 
     fun layout(text: String, value: Int, fontPx: Float, scope: DrawScope): TextLayoutResult {
-        val key = (value.toLong() shl 32) or fontPx.toRawBits().toLong().and(0xffffffffL)
-        return cache.getOrPut(key) {
-            measurer.measure(
-                text,
-                TextStyle(fontSize = with(scope) { fontPx.toSp() }, fontFamily = HandFont, fontWeight = FontWeight.Bold),
-            )
-        }
+        val quantized = (fontPx * 2).roundToInt().coerceAtLeast(1) / 2f
+        val key = (value.toLong() shl 32) or quantized.toRawBits().toLong().and(0xffffffffL)
+        cache[key]?.let { return it }
+        if (cache.size >= MAX_ENTRIES) cache.clear()
+        return measurer.measure(
+            text,
+            TextStyle(fontSize = with(scope) { quantized.toSp() }, fontFamily = HandFont, fontWeight = FontWeight.Bold),
+        ).also { cache[key] = it }
+    }
+
+    private companion object {
+        const val MAX_ENTRIES = 512
     }
 }
 
@@ -220,15 +274,25 @@ private fun DrawScope.drawBoard(
         val crossWidth = (cell * 0.07f).coerceAtLeast(1.5f)
         for (r in r0..r1) {
             for (c in c0..c1) {
-                val m = board.marks[r * g.columns + c]
+                val i = r * g.columns + c
+                val m = board.marks[i]
                 if (m == Mark.UNKNOWN) continue
                 val x = g.cellLeft(c)
                 val y = g.cellTop(r)
+                // 실수 표시가 켜져 있으면 틀린 칸을 빨간 색연필로
+                val mistake = board.mistakes?.get(i) == true
                 if (m > 0) {
                     drawRect(fillColor(m), Offset(x, y), Size(cell, cell))
+                    if (mistake) {
+                        val w = (cell * 0.09f).coerceAtLeast(2f)
+                        val inset = w / 2 + 1f
+                        drawRect(colors.mistake, Offset(x + inset, y + inset), Size(cell - inset * 2, cell - inset * 2), style = Stroke(w))
+                    }
                 } else {
-                    drawLine(colors.cross, Offset(x + crossInset, y + crossInset), Offset(x + cell - crossInset, y + cell - crossInset), crossWidth)
-                    drawLine(colors.cross, Offset(x + cell - crossInset, y + crossInset), Offset(x + crossInset, y + cell - crossInset), crossWidth)
+                    val crossColor = if (mistake) colors.mistake else colors.cross
+                    val w = if (mistake) (cell * 0.09f).coerceAtLeast(2f) else crossWidth
+                    drawLine(crossColor, Offset(x + crossInset, y + crossInset), Offset(x + cell - crossInset, y + cell - crossInset), w)
+                    drawLine(crossColor, Offset(x + cell - crossInset, y + crossInset), Offset(x + crossInset, y + cell - crossInset), w)
                 }
             }
         }
@@ -282,13 +346,21 @@ private fun DrawScope.drawBoard(
             val y = g.cellTop(r)
             if (flash != null && r in flash.rows) drawFlash(flash.progress, g.originX, y, g.leftArea, cell, horizontal = true, colors)
             items.forEachIndexed { i, (color, length) ->
-                drawClueNumber(color, length, board.rowDone[r], g.gridLeft - (items.size - i) * slot, y, slot, cell, fontPx)
+                drawClueNumber(color, length, board.rowDone[r], g.gridLeft - (items.size - i) * slot + g.clueScrollX, y, slot, cell, fontPx)
             }
             // 맞춘 줄은 연필로 쓱 그어 지운다
             if (board.rowDone[r] && rowClues[r].isNotEmpty()) {
-                val x0 = g.gridLeft - items.size * slot + slot * 0.2f
-                drawLine(colors.clueDone, Offset(x0, y + cell * 0.55f), Offset(g.gridLeft - slot * 0.2f, y + cell * 0.45f), (cell * 0.07f).coerceIn(1.5f, 3f))
+                val x0 = g.gridLeft - items.size * slot + slot * 0.2f + g.clueScrollX
+                drawLine(colors.clueDone, Offset(x0, y + cell * 0.55f), Offset(g.gridLeft - slot * 0.2f + g.clueScrollX, y + cell * 0.45f), (cell * 0.07f).coerceIn(1.5f, 3f))
             }
+        }
+        // 가려진 단서가 있는 쪽을 흐리게 해서 밀어 볼 수 있음을 알린다
+        val fade = minOf(slot * 0.8f, 24.dp.toPx())
+        if (g.clueScrollX < g.maxClueScrollX) {
+            drawRect(Brush.horizontalGradient(listOf(colors.clueFade, Color.Transparent), g.originX, g.originX + fade), Offset(g.originX, g.gridTop), Size(fade, g.gridHeight))
+        }
+        if (g.clueScrollX > 0f) {
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, colors.clueFade), g.gridLeft - fade, g.gridLeft), Offset(g.gridLeft - fade, g.gridTop), Size(fade, g.gridHeight))
         }
     }
     // 위쪽(열) 단서: 아래 정렬
@@ -301,12 +373,27 @@ private fun DrawScope.drawBoard(
             val x = g.cellLeft(c)
             if (flash != null && c in flash.cols) drawFlash(flash.progress, x, g.originY, cell, g.topArea, horizontal = false, colors)
             items.forEachIndexed { i, (color, length) ->
-                drawClueNumber(color, length, board.colDone[c], x, g.gridTop - (items.size - i) * slot, cell, slot, fontPx)
+                drawClueNumber(color, length, board.colDone[c], x, g.gridTop - (items.size - i) * slot + g.clueScrollY, cell, slot, fontPx)
             }
             if (board.colDone[c] && colClues[c].isNotEmpty()) {
-                val y0 = g.gridTop - items.size * slot + slot * 0.2f
-                drawLine(colors.clueDone, Offset(x + cell * 0.45f, y0), Offset(x + cell * 0.55f, g.gridTop - slot * 0.2f), (cell * 0.07f).coerceIn(1.5f, 3f))
+                val y0 = g.gridTop - items.size * slot + slot * 0.2f + g.clueScrollY
+                drawLine(colors.clueDone, Offset(x + cell * 0.45f, y0), Offset(x + cell * 0.55f, g.gridTop - slot * 0.2f + g.clueScrollY), (cell * 0.07f).coerceIn(1.5f, 3f))
             }
         }
+        val fade = minOf(slot * 0.8f, 24.dp.toPx())
+        if (g.clueScrollY < g.maxClueScrollY) {
+            drawRect(Brush.verticalGradient(listOf(colors.clueFade, Color.Transparent), g.originY, g.originY + fade), Offset(g.gridLeft, g.originY), Size(g.gridWidth, fade))
+        }
+        if (g.clueScrollY > 0f) {
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.clueFade), g.gridTop - fade, g.gridTop), Offset(g.gridLeft, g.gridTop - fade), Size(g.gridWidth, fade))
+        }
+    }
+
+    // ---- 왼쪽 위 빈 칸: 드래그 중 칠한 칸 수 ----
+    if (board.strokeLength > 0) {
+        val w = g.leftArea
+        val h = g.topArea
+        val layout = texts.layout(board.strokeLength.toString(), -board.strokeLength, minOf(w, h) * 0.6f, this)
+        drawText(layout, colors.highlight, Offset(g.originX + (w - layout.size.width) / 2, g.originY + (h - layout.size.height) / 2))
     }
 }

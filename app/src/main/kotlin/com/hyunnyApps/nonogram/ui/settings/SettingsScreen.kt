@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hyunnyApps.nonogram.BuildConfig
 import com.hyunnyApps.nonogram.R
 import com.hyunnyApps.nonogram.ui.components.Adaptive
 import com.hyunnyApps.nonogram.ui.components.TopSafeInsets
@@ -62,18 +61,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val hand18 = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
+private val hand18 get() = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
 private val InkNames = listOf(R.string.ink_0, R.string.ink_1, R.string.ink_2, R.string.ink_3, R.string.ink_4, R.string.ink_5)
 private val ReminderHours = listOf(8 to R.string.reminder_hour_8, 12 to R.string.reminder_hour_12, 19 to R.string.reminder_hour_19, 21 to R.string.reminder_hour_21)
 
 @Composable
-fun SettingsScreen(consent: ConsentManager, player: PlayerRepository, onBack: () -> Unit, onOpenRules: () -> Unit, onOpenLicenses: () -> Unit) {
+fun SettingsScreen(
+    consent: ConsentManager,
+    player: PlayerRepository,
+    onBack: () -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    /** 개인정보 양식이 닫힌 뒤 (동의가 새로 생겼으면 광고 초기화) */
+    onConsentChanged: () -> Unit,
+) {
     val activity = LocalActivity.current
     val note = LocalNoteColors.current
     val privacyRequired by consent.privacyOptionsRequired.collectAsStateWithLifecycle()
     val ink by player.inkIndex.collectAsStateWithLifecycle(initialValue = 0)
     val soundOn by player.soundOn.collectAsStateWithLifecycle(initialValue = true)
     val hapticOn by player.hapticOn.collectAsStateWithLifecycle(initialValue = true)
+    val autoCross by player.autoCross.collectAsStateWithLifecycle(initialValue = true)
+    val showMistakes by player.showMistakes.collectAsStateWithLifecycle(initialValue = false)
     val reminderHour by player.reminderHour.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -88,6 +97,13 @@ fun SettingsScreen(consent: ConsentManager, player: PlayerRepository, onBack: ()
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Adaptive.sidePadding(maxWidth), vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
+                    // 게임 방법 (찾기 쉽게 맨 위)
+                    PaperCard(rotation = 0.3f) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            LinkRow(stringResource(R.string.settings_rules), onOpenRules)
+                        }
+                    }
+
                     // 칠하기 색
                     PaperCard(rotation = -0.5f) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -111,6 +127,19 @@ fun SettingsScreen(consent: ConsentManager, player: PlayerRepository, onBack: ()
                         }
                     }
 
+                    // 풀이 도움
+                    PaperCard(rotation = -0.2f) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            ToggleRow(stringResource(R.string.settings_auto_cross), autoCross, stringResource(R.string.settings_auto_cross_desc)) {
+                                scope.launch { player.setAutoCross(it) }
+                            }
+                            HorizontalDivider(color = note.paperLineStrong)
+                            ToggleRow(stringResource(R.string.settings_show_mistakes), showMistakes, stringResource(R.string.settings_show_mistakes_desc)) {
+                                scope.launch { player.setShowMistakes(it) }
+                            }
+                        }
+                    }
+
                     // 소리 · 진동 · 알림
                     PaperCard(rotation = 0.4f) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -128,23 +157,21 @@ fun SettingsScreen(consent: ConsentManager, player: PlayerRepository, onBack: ()
                         }
                     }
 
-                    // 기타
-                    PaperCard(rotation = -0.3f) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            LinkRow(stringResource(R.string.settings_rules), onOpenRules)
-                            // 동의가 필요한 지역에서는 사용자가 언제든 광고 동의를 바꿀 수 있어야 한다 (UMP 요구사항)
-                            if (privacyRequired && activity != null) {
-                                HorizontalDivider(color = note.paperLineStrong)
-                                LinkRow(stringResource(R.string.settings_privacy)) { consent.showPrivacyOptionsForm(activity) }
-                            }
-                            HorizontalDivider(color = note.paperLineStrong)
-                            LinkRow(stringResource(R.string.settings_licenses), onOpenLicenses)
-                            HorizontalDivider(color = note.paperLineStrong)
-                            Column(Modifier.padding(vertical = 14.dp)) {
-                                Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = note.inkSoft)
-                                if (AdConfig.IS_TEST_ADS) Text(stringResource(R.string.settings_test_ads), style = MaterialTheme.typography.bodySmall, color = note.inkSoft)
+                    // 동의가 필요한 지역에서는 사용자가 언제든 광고 동의를 바꿀 수 있어야 한다 (UMP 요구사항)
+                    if (privacyRequired && activity != null) {
+                        PaperCard(rotation = -0.3f) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                LinkRow(stringResource(R.string.settings_privacy)) { consent.showPrivacyOptionsForm(activity, onDismissed = onConsentChanged) }
                             }
                         }
+                    }
+                    // 오픈 소스 라이선스: 고지 의무 때문에 남기되 맨 아래 작은 링크로
+                    Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            stringResource(R.string.settings_licenses), style = MaterialTheme.typography.bodySmall, color = note.inkSoft,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onOpenLicenses).padding(horizontal = 8.dp, vertical = 10.dp),
+                        )
+                        if (AdConfig.IS_TEST_ADS) Text(stringResource(R.string.settings_test_ads), style = MaterialTheme.typography.bodySmall, color = note.inkSoft)
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -155,10 +182,13 @@ fun SettingsScreen(consent: ConsentManager, player: PlayerRepository, onBack: ()
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(label: String, checked: Boolean, description: String? = null, onChange: (Boolean) -> Unit) {
     val note = LocalNoteColors.current
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.titleLarge, color = note.ink, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.titleLarge, color = note.ink)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = note.inkSoft)
+        }
         Switch(
             checked = checked,
             onCheckedChange = onChange,
@@ -232,10 +262,11 @@ fun LicensesScreen(onBack: () -> Unit) {
 
 private const val LIBRARIES = """
 Puzzle artwork: Microsoft Fluent Emoji — MIT License
-Puzzle names (Korean): Unicode CLDR — Unicode License v3
-Handwriting font: Gaegu (JIKJI SOFT) — SIL Open Font License 1.1
+Puzzle names (Korean, Japanese, Traditional Chinese): Unicode CLDR — Unicode License v3
+Handwriting fonts: Gaegu (JIKJI SOFT), Klee One (Fontworks), Iansui (ButTaiwan) — SIL Open Font License 1.1
 AndroidX, Jetpack Compose, WorkManager — Apache License 2.0
 Kotlin, kotlinx.coroutines, kotlinx.serialization — Apache License 2.0
 Google Mobile Ads SDK, User Messaging Platform — Google APIs Terms of Service
+Google Play In-App Review — Play Core Software Development Kit Terms of Service
 """
 

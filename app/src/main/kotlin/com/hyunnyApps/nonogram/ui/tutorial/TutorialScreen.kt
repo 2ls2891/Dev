@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.ui.tutorial
 
+import com.hyunnyApps.nonogram.ui.components.PixelIcon
+import com.hyunnyApps.nonogram.ui.components.PixelArt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +74,20 @@ val TutorialHeart = listOf(
 
 private val HeartPicture = Picture(listOf("#E5484D"), TutorialHeart)
 
-private const val STEPS = 5 // 소개, 규칙 1~3, 연습
+private const val STEPS = 6 // 소개, 규칙 1~3, 화면 사용법, 연습
+
+/**
+ * 안내 마지막에 보여주는 실제 퍼즐 예시 (오늘의 퍼즐 첫 문제 "색소폰" 10×10).
+ * 단서대로 다 칠한 판 → 완성되는 컬러 그림을 나란히 보여준다.
+ */
+private val ExampleRows = listOf(
+    "......1111", ".....11...", ".....1....", "....11....", "..1111....",
+    "111111....", ".11111....", "..1111....", "..1111....", "...11.....",
+)
+private val ExampleReveal = Picture(
+    listOf("#F9C23C", "#E6CC89", "#F9C23B", "#F6C449", "#FBD43E", "#F9C73C", "#F9C13B", "#282828", "#FBD13E", "#FBCC3E", "#F8C23B", "#F8C13C"),
+    listOf("......c288", ".....23...", ".....4....", "....24....", "..5961....", "5a6171....", ".31171....", "..1111....", "..311b....", "...11....."),
+)
 
 @Composable
 fun TutorialScreen(onMarkSeen: suspend () -> Unit, onDone: () -> Unit, initialStep: Int = 0) {
@@ -97,7 +112,8 @@ fun TutorialScreen(onMarkSeen: suspend () -> Unit, onDone: () -> Unit, initialSt
                             0 -> IntroStep()
                             1 -> RuleStep { RuleItem(1, stringResource(R.string.rules_1_title), stringResource(R.string.rules_1_text)) { Examples1() } }
                             2 -> RuleStep { RuleItem(2, stringResource(R.string.rules_2_title), stringResource(R.string.rules_2_text)) { Examples2() } }
-                            else -> RuleStep { RuleItem(3, stringResource(R.string.rules_3_title), stringResource(R.string.rules_3_text)) { RuleExample(listOf(4), "x####") } }
+                            3 -> RuleStep { RuleItem(3, stringResource(R.string.rules_3_title), stringResource(R.string.rules_3_text)) { RuleExample(listOf(4), "x####") } }
+                            else -> ControlsStep()
                         }
                     }
                 } else {
@@ -150,6 +166,72 @@ private fun IntroStep() {
     }
 }
 
+/** 게임 화면 사용법: 조작 버튼과 도움 기능 (처음 하는 사람용) */
+@Composable
+private fun ControlsStep() {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(R.string.tutorial_controls_title), style = MaterialTheme.typography.headlineSmall)
+        ControlRow(PixelIcons.Square, R.string.ctrl_fill_title, R.string.ctrl_fill_text)
+        ControlRow(PixelIcons.Cross, R.string.ctrl_cross_title, R.string.ctrl_cross_text)
+        ControlRow(PixelIcons.Undo, R.string.ctrl_undo_title, R.string.ctrl_undo_text)
+        ControlRow(PixelIcons.Bulb, R.string.ctrl_hint_title, R.string.ctrl_hint_text)
+        ControlRow(PixelIcons.Help, R.string.ctrl_zoom_title, R.string.ctrl_zoom_text)
+    }
+}
+
+@Composable
+private fun ControlRow(icon: PixelArt, title: Int, text: Int) {
+    Row(verticalAlignment = Alignment.Top) {
+        PixelIcon(icon, size = 28.dp, modifier = Modifier.padding(top = 2.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** 실제 퍼즐 예시: 단서대로 다 칠한 판 → 완성된 컬러 그림 */
+@Composable
+private fun ExampleResult(wide: Boolean) {
+    val solved = remember {
+        val grid = Grid.fromRows(ExampleRows)
+        val s = GameSession(grid, grid.cells.copyOf())
+        s to BoardUi(
+            s.marksSnapshot(), 0, s.version,
+            BooleanArray(s.height) { s.isRowSatisfied(it) },
+            BooleanArray(s.width) { s.isColSatisfied(it) },
+        )
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.tutorial_example_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.tutorial_example_text), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoardView(
+                puzzleKey = "tutorial-example",
+                columns = 10,
+                rows = 10,
+                rowClues = solved.first.rowClues,
+                colClues = solved.first.colClues,
+                board = solved.second,
+                palette = emptyList(),
+                isColor = false,
+                highlight = null,
+                activeCell = -1,
+                enabled = false,
+                onStrokeStart = {}, onStrokeMove = {}, onStrokeEnd = {}, onStrokeCancel = {},
+                modifier = Modifier.width(if (wide) 220.dp else 180.dp),
+                autoZoom = false,
+            )
+            Text("→", style = MaterialTheme.typography.headlineMedium)
+            PaperCard(Modifier.size(if (wide) 140.dp else 112.dp), rotation = 2f, tape = true) {
+                PixelPicture(ExampleReveal, Modifier.fillMaxSize().padding(14.dp))
+            }
+        }
+        Text(stringResource(R.string.tutorial_example_color), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 private fun RuleStep(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) { content() }
@@ -186,7 +268,7 @@ private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
     var active by remember { mutableIntStateOf(-1) }
     val board = remember(version) {
         BoardUi(
-            session.marksSnapshot(), session.version,
+            session.marksSnapshot(), 0, session.version,
             BooleanArray(session.height) { session.isRowSatisfied(it) },
             BooleanArray(session.width) { session.isColSatisfied(it) },
         )
@@ -200,12 +282,15 @@ private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
         ) {
             Text(stringResource(R.string.tutorial_done_title), style = MaterialTheme.typography.headlineSmall)
             Box {
-                PaperCard(Modifier.size(170.dp), rotation = -2f, tape = true) {
-                    PixelPicture(HeartPicture, Modifier.size(160.dp).padding(24.dp))
+                PaperCard(Modifier.size(130.dp), rotation = -2f, tape = true) {
+                    PixelPicture(HeartPicture, Modifier.size(120.dp).padding(20.dp))
                 }
-                Stamp(stringResource(R.string.stamp_text), Modifier.align(Alignment.BottomEnd).offset(x = 40.dp, y = 20.dp), size = 84.dp)
+                Stamp(stringResource(R.string.stamp_text), Modifier.align(Alignment.BottomEnd).offset(x = 36.dp, y = 16.dp), size = 72.dp)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            // 마지막: 실제 퍼즐은 이렇게 생겼고, 다 풀면 이런 그림이 나온다
+            ExampleResult(wide)
+            Spacer(Modifier.height(8.dp))
             StickerButton(stringResource(R.string.tutorial_done_button), onDone, icon = PixelIcons.Play, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth())
         }
         return
@@ -235,6 +320,12 @@ private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
         Text(stringResource(R.string.tutorial_practice_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     val tools: @Composable () -> Unit = {
+        // 처음이라 도저히 모르겠으면 정답을 보고 다음으로 (예시와 결과 화면까지 보게)
+        val showAnswer: () -> Unit = {
+            val grid = Grid.fromRows(TutorialHeart)
+            for (i in grid.cells.indices) session.setMark(i, if (grid.cells[i] != 0) grid.cells[i] else Mark.CROSS)
+            version++
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StickerButton(
                 stringResource(R.string.game_tool_fill), { tool = 1 },
@@ -247,6 +338,7 @@ private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
                 icon = PixelIcons.Cross, height = 48.dp, modifier = Modifier.weight(1f),
             )
         }
+        TextButton(onClick = showAnswer) { Text(stringResource(R.string.tutorial_show_answer), color = LocalNoteColors.current.inkSoft) }
     }
     if (wide) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {

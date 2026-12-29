@@ -11,13 +11,16 @@ import com.hyunnyApps.nonogram.NonogramApplication
 import com.hyunnyApps.nonogram.core.format.Localized
 import com.hyunnyApps.nonogram.core.format.PuzzleOut
 import com.hyunnyApps.nonogram.data.DAILY
+import com.hyunnyApps.nonogram.data.dailyDayOf
+import com.hyunnyApps.nonogram.core.daily.DailyCalendar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
-data class GalleryItem(val puzzle: PuzzleOut, val source: String)
+/** day: 데일리면 그 날의 dayIndex (다시 열 때 같은 날 진행으로) */
+data class GalleryItem(val puzzle: PuzzleOut, val source: String, val day: Long? = null)
 
 /** title 이 null 이면 데일리 묶음 (화면에서 문자열 리소스로 표시) */
 data class GallerySection(val source: String, val title: Localized?, val items: List<GalleryItem>)
@@ -35,13 +38,15 @@ class GalleryViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<GalleryUiState> = container.progress.statuses.mapLatest { statuses ->
         try {
             val index = container.content.index()
-            val completed = statuses.filterValues { it.completed }
+            val completed = statuses.filterValues { it.everSolved }
             val bySource = completed.entries.groupBy({ it.value.source }, { it.key })
             val sections = mutableListOf<GallerySection>()
-            bySource[DAILY]?.let { ids ->
+            bySource[DAILY]?.let { keys ->
+                // 데일리는 날짜별 키(daily-<day>)로 저장된다 → 그 날의 퍼즐. 일정이 반복돼 같은 그림이면 최근 것 하나만
                 val daily = container.content.daily()
-                val set = ids.toSet()
-                val items = daily.puzzles.filter { it.id in set }.map { GalleryItem(it, DAILY) }
+                val items = keys.mapNotNull(::dailyDayOf).sortedDescending()
+                    .map { day -> GalleryItem(daily.puzzles[DailyCalendar.puzzlePosition(day, daily.puzzles.size)], DAILY, day) }
+                    .distinctBy { it.puzzle.id }
                 if (items.isNotEmpty()) sections += GallerySection(DAILY, null, items)
             }
             // 홈과 같은 팩 순서

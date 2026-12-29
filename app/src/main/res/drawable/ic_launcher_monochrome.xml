@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘(Android 13+) 단색 레이어: 알파만 쓰이므로 하트 칸과 테두리만 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M38.00,38.00h6.40v6.40h-6.40zM44.40,38.00h6.40v6.40h-6.40zM57.20,38.00h6.40v6.40h-6.40zM63.60,38.00h6.40v6.40h-6.40zM38.00,44.40h6.40v6.40h-6.40zM44.40,44.40h6.40v6.40h-6.40zM50.80,44.40h6.40v6.40h-6.40zM57.20,44.40h6.40v6.40h-6.40zM63.60,44.40h6.40v6.40h-6.40zM38.00,50.80h6.40v6.40h-6.40zM44.40,50.80h6.40v6.40h-6.40zM50.80,50.80h6.40v6.40h-6.40zM57.20,50.80h6.40v6.40h-6.40zM63.60,50.80h6.40v6.40h-6.40zM44.40,57.20h6.40v6.40h-6.40zM50.80,57.20h6.40v6.40h-6.40zM57.20,57.20h6.40v6.40h-6.40zM50.80,63.60h6.40v6.40h-6.40z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.1" android:strokeLineJoin="round" android:pathData="M31.60,31.60h44.80v44.80h-44.80z" />
+</vector>

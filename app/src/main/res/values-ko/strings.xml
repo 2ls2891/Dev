@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한국어. 기본(values)은 영어 → 지원하지 않는 언어의 기기에서는 영어로 보인다 -->
+<resources>
+    <string name="app_name">노노그램 노트</string>
+    <string name="back">뒤로</string>
+    <string name="ok">확인</string>
+    <string name="cancel">취소</string>
+    <string name="help">도움말</string>
+    <string name="error_load">퍼즐을 불러오지 못했어요.</string>
+
+    <string name="level_1">입문</string>
+    <string name="level_2">쉬움</string>
+    <string name="level_3">보통</string>
+    <string name="level_4">어려움</string>
+    <string name="level_5">전문가</string>
+    <string name="size_format">%1$d×%2$d</string>
+
+    <string name="stat_days">%1$d일</string>
+    <string name="stat_count">%1$d개</string>
+
+    <string name="tutorial_card_title">처음이세요?</string>
+    <string name="tutorial_card_text">1분이면 규칙을 배울 수 있어요</string>
+    <string name="tutorial_card_button">배우기</string>
+
+    <string name="home_daily_title">오늘의 퍼즐</string>
+    <string name="date_pattern">M월 d일 EEEE</string>
+    <string name="home_daily_start">풀기</string>
+    <string name="home_daily_continue">이어서 풀기</string>
+    <string name="home_daily_done">완성! 그림 보기</string>
+    <string name="mode_mono_title">기본 퍼즐</string>
+    <string name="mode_mono_desc">칠할 칸과 빈칸을 찾아요</string>
+    <string name="mode_color_title">컬러 퍼즐</string>
+    <string name="mode_color_desc">숫자 색깔대로 칠해요</string>
+    <string name="section_count">%1$d개 퍼즐</string>
+    <string name="pack_volume">%1$d권</string>
+    <string name="pack_progress">%1$d / %2$d</string>
+    <string name="pack_range">%1$s ~ %2$s</string>
+    <string name="pack_header_progress">%2$d개 중 %1$d개 완성</string>
+    <string name="tile_in_progress">진행 중</string>
+
+    <string name="game_puzzle_number">%1$d번</string>
+    <string name="game_tool_fill">칠하기</string>
+    <string name="game_tool_cross">빈칸 표시</string>
+    <string name="game_undo">되돌리기</string>
+    <string name="game_redo">다시 하기</string>
+    <string name="game_hint">힌트</string>
+    <string name="game_lines_done">완성한 줄 %1$d / %2$d</string>
+    <string name="game_coach">숫자는 그 줄에서 &lt;b&gt;연속으로 칠할 칸 수&lt;/b&gt;예요. 손가락으로 끌면 여러 칸을 한 번에 칠할 수 있어요.</string>
+    <string name="game_coach_zoom">큰 판은 두 손가락으로 확대할 수 있어요.</string>
+    <string name="game_time">걸린 시간</string>
+    <string name="game_hints_label">사용한 힌트</string>
+    <string name="game_next">다음 퍼즐</string>
+    <string name="game_back_to_list">목록으로</string>
+    <string name="game_restart">처음부터 다시 풀기</string>
+    <string name="game_restart_confirm">이 퍼즐의 진행 상황이 지워집니다.</string>
+
+    <string name="reward_title">힌트를 다 썼어요</string>
+    <string name="reward_watch">광고 보고 받기</string>
+    <string name="reward_loading">광고 불러오는 중…</string>
+    <string name="reward_not_ready">광고가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="hint_refill_title">힌트 충전</string>
+    <!-- 막혔을 때 (보상형 광고) -->
+    <string name="stuck_title">막혔나요?</string>
+    <string name="stuck_text">짧은 광고를 보고 도움을 받을 수 있어요.</string>
+    <string name="stuck_check">틀린 칸 찾기</string>
+    <string name="stuck_reveal">정답 보기</string>
+    <string name="stuck_reveal_note">정답 보기로 완성한 퍼즐은 최고 기록과 연속 기록에 들어가지 않아요.</string>
+    <string name="no_mistakes">지금까지 틀린 칸이 없어요!</string>
+    <string name="game_revealed">정답을 보고 완성했어요</string>
+    <plurals name="mistakes_shown">
+        <item quantity="other">틀린 칸 %1$d개를 표시했어요</item>
+    </plurals>
+    <plurals name="hint_more_desc">
+        <item quantity="other">광고 보고 힌트 %1$d개 받기</item>
+    </plurals>
+
+    <string name="rules_title">노노그램 규칙</string>
+    <string name="rules_1_title">숫자 = 연속으로 칠할 칸 수</string>
+    <string name="rules_1_text">줄 옆의 숫자 3은 그 줄에서 3칸을 이어서 칠한다는 뜻이에요.</string>
+    <string name="rules_2_title">숫자가 여러 개면 사이를 띄워요</string>
+    <string name="rules_2_text">2 1이면 2칸을 칠하고, 한 칸 이상 비운 뒤 1칸을 칠해요. 순서도 숫자 순서 그대로예요.</string>
+    <string name="rules_3_title">확실한 빈칸은 ✕로 표시</string>
+    <string name="rules_3_text">칠하면 안 되는 칸에 ✕를 해 두면 추리하기 쉬워져요. ✕는 정답 판정에 영향을 주지 않아요.</string>
+    <string name="rules_4_title">가로·세로 숫자를 모두 맞추면 완성</string>
+    <string name="rules_4_text">추리만으로 풀 수 있게 만들어져 있어서 찍을 필요가 없어요. 완성하면 숨은 컬러 그림이 나타나요!</string>
+    <string name="rules_color_title">컬러 퍼즐</string>
+    <string name="rules_color_text">숫자의 색깔이 칠할 색이에요. 색이 다른 묶음끼리는 붙어 있을 수도 있어요.</string>
+
+    <string name="tutorial_title">규칙 배우기</string>
+    <string name="tutorial_skip">건너뛰기</string>
+    <string name="tutorial_next">다음</string>
+    <string name="tutorial_intro_title">숫자로 그림을 그리는 퍼즐</string>
+    <string name="tutorial_intro_text">줄마다 적힌 숫자를 단서로 칸을 칠하면 숨은 그림이 나타나요.</string>
+    <string name="tutorial_practice_title">직접 풀어 볼까요?</string>
+    <string name="tutorial_practice_text">위쪽 숫자는 세로줄, 왼쪽 숫자는 가로줄의 단서예요. 5칸짜리 줄부터 칠해 보세요!</string>
+    <string name="tutorial_done_title">잘했어요! 🎉</string>
+    <string name="tutorial_done_button">퍼즐 시작하기</string>
+
+    <string name="settings_title">설정</string>
+    <string name="settings_privacy">개인정보 · 광고 동의 설정</string>
+    <string name="settings_rules">게임 방법 다시 보기</string>
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <string name="settings_test_ads">테스트 광고 사용 중 (디버그 빌드)</string>
+    <string name="licenses_intro">이 앱은 다음 오픈소스 소프트웨어와 콘텐츠를 사용합니다.</string>
+
+    <string name="settings_ink">칠하기 색</string>
+    <string name="settings_ink_desc">기본 퍼즐에서 칸을 칠하는 색이에요</string>
+    <string name="ink_0">먹색</string>
+    <string name="ink_1">인디고</string>
+    <string name="ink_2">숲</string>
+    <string name="ink_3">와인</string>
+    <string name="ink_4">바다</string>
+    <string name="ink_5">코코아</string>
+    <string name="gallery_title">내 컬렉션</string>
+    <string name="gallery_progress">%2$,d개 중 %1$,d개 수집</string>
+    <string name="gallery_empty_title">아직 완성한 그림이 없어요</string>
+    <string name="gallery_empty_text">퍼즐을 완성하면 숨은 컬러 그림이 여기에 모여요</string>
+    <string name="gallery_empty_button">퍼즐 하러 가기</string>
+    <string name="gallery_daily">오늘의 퍼즐</string>
+
+    <string name="reminder_channel_name">오늘의 퍼즐 알림</string>
+    <string name="reminder_channel_desc">매일 새 퍼즐이 나오면 알려드려요</string>
+    <string name="reminder_title">오늘의 퍼즐이 도착했어요 ✏️</string>
+    <string name="reminder_text">잠깐 머리 식히면서 한 장 그려볼까요?</string>
+    <string name="reminder_text_streak">%1$d일째 이어온 기록, 오늘도 이어가요!</string>
+    <string name="settings_sound">효과음</string>
+    <string name="settings_haptic">진동</string>
+    <string name="settings_reminder">매일 알림</string>
+    <string name="settings_reminder_off">끄기</string>
+    <string name="reminder_hour_8">아침 8시</string>
+    <string name="reminder_hour_12">낮 12시</string>
+    <string name="reminder_hour_19">저녁 7시</string>
+    <string name="reminder_hour_21">밤 9시</string>
+    <string name="reminder_denied">알림 권한이 꺼져 있어요. 휴대폰 설정에서 허용해 주세요.</string>
+    <string name="reminder_card_title">매일 한 장씩 그려볼까요?</string>
+    <string name="reminder_card_text">오늘의 퍼즐이 나오면 알려드릴게요</string>
+    <string name="reminder_card_yes">알림 받기</string>
+    <string name="reminder_card_no">괜찮아요</string>
+    <string name="continue_title">이어서 그리기</string>
+    <string name="continue_progress">%1$d%% 칠함</string>
+    <string name="streak_lost_title">%1$d일 연속 기록이 끊겼어요</string>
+    <string name="streak_lost_text">광고를 보면 어제 푼 것으로 쳐 드려요</string>
+    <string name="streak_keep">기록 지키기</string>
+    <string name="streak_kept">기록을 지켰어요! 오늘 퍼즐을 풀면 이어져요</string>
+    <string name="stamp_text">참\n잘했어요</string>
+
+    <plurals name="reward_text">
+        <item quantity="other">짧은 광고를 보면 힌트 %1$d개를 받아요. 매일 무료 힌트 3개도 채워져요.</item>
+    </plurals>
+    <plurals name="reward_granted">
+        <item quantity="other">힌트 %1$d개를 받았어요!</item>
+    </plurals>
+
+    <string name="retry">다시 시도</string>
+    <string name="stats_title">기록</string>
+    <string name="stats_daily_solved">푼 오늘의 퍼즐</string>
+    <string name="stats_current_streak">현재 연속</string>
+    <string name="stats_best_streak">최고 연속</string>
+    <string name="stats_average_time">평균 시간</string>
+    <string name="stats_fastest_time">가장 빠른 기록</string>
+    <string name="archive_title">지난 퍼즐</string>
+    <string name="archive_note">최근 7일은 무료, 그 전 퍼즐은 광고를 보면 열려요. 연속 기록에는 들어가지 않아요</string>
+    <string name="archive_empty">아직 지난 퍼즐이 없어요.\n내일 다시 와 주세요!</string>
+    <string name="settings_auto_cross">빈칸 자동 ✕</string>
+    <string name="settings_auto_cross_desc">줄을 다 칠하면 나머지 칸에 ✕를 그어 줘요</string>
+    <string name="settings_show_mistakes">틀린 칸 표시</string>
+    <string name="settings_show_mistakes_desc">잘못 칠한 칸을 바로 빨갛게 알려 줘요</string>
+
+    <string name="line_bar_hint">칸을 누르면 그 줄 단서가 여기 크게 보여요</string>
+    <string name="line_bar_row">가로 %1$d</string>
+    <string name="line_bar_col">세로 %1$d</string>
+    <string name="zoom_in">확대</string>
+    <string name="zoom_fit">전체 보기</string>
+    <string name="board_description">퍼즐 판, %1$d×%2$d. 끌어서 칸을 칠하고 두 손가락으로 확대해요</string>
+    <string name="game_best">최고 기록</string>
+    <string name="game_new_record">최고 기록 달성!</string>
+    <string name="game_share">자랑하기</string>
+    <string name="share_text">노노그램 노트에서 「%1$s」를 %2$s 만에 완성했어요!</string>
+    <string name="share_chooser">그림 공유</string>
+
+    <string name="archive_watch_to_open">광고 보고 열기</string>
+    <string name="archive_unlocked">열렸어요! 눌러서 풀어 보세요</string>
+
+    <string name="endless_title">무한 모드</string>
+    <string name="endless_desc">새 퍼즐이 끝없이</string>
+    <string name="endless_pick_size">크기를 고르세요. 새 퍼즐이 계속 나와요.</string>
+    <string name="stats_endless_solved">푼 무한 모드 퍼즐</string>
+
+    <string name="badges_title">배지 %1$d / %2$d</string>
+    <string name="badge_first">첫 그림</string>
+    <string name="badge_solved">그림 %1$d장</string>
+    <string name="badge_daily">오늘의 퍼즐 %1$d개</string>
+    <string name="badge_streak">%1$d일 연속</string>
+    <string name="badge_color">컬러 %1$d장</string>
+    <string name="badge_big">큰 그림 %1$d+</string>
+    <string name="badge_pack">노트 한 권</string>
+    <string name="badge_endless">무한 %1$d판</string>
+
+    <string name="tutorial_controls_title">게임 화면 사용법</string>
+    <string name="ctrl_fill_title">칠하기</string>
+    <string name="ctrl_fill_text">칠하기를 고르고 칸을 누르거나, 끌어서 여러 칸을 한 번에 칠해요. 칠한 칸에서 시작하면 지워져요.</string>
+    <string name="ctrl_cross_title">빈칸 표시 ✕</string>
+    <string name="ctrl_cross_text">비어 있는 게 확실한 칸에 ✕를 그어 두면 헷갈리지 않아요.</string>
+    <string name="ctrl_undo_title">되돌리기 · 다시 하기</string>
+    <string name="ctrl_undo_text">잘못 칠했으면 언제든 되돌릴 수 있어요.</string>
+    <string name="ctrl_hint_title">힌트</string>
+    <string name="ctrl_hint_text">막히면 힌트가 다음에 알 수 있는 칸을 알려 줘요. 무료 힌트는 매일 채워져요.</string>
+    <string name="ctrl_zoom_title">큰 판</string>
+    <string name="ctrl_zoom_text">두 손가락으로 벌려 확대해요. 누른 줄의 단서는 판 위에 크게 보이고, 다 맞춘 줄은 숫자에 줄이 그어져요.</string>
+    <string name="tutorial_show_answer">정답 보기</string>
+    <string name="tutorial_example_title">실제 퍼즐은 이렇게 생겼어요</string>
+    <string name="tutorial_example_text">단서대로 칸을 모두 칠하면(왼쪽) 숨은 그림이 컬러로 나타나요(오른쪽)!</string>
+    <string name="tutorial_example_color">컬러 퍼즐은 숫자의 색깔대로 칸을 칠해요.</string>
+</resources>

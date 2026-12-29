@@ -140,12 +140,12 @@ def bbox_union(*images):
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def load_korean_names(cldr_dir):
-    """CLDR 한국어 주석(tts)을 이모지 문자 → 이름으로. 변형 선택자(FE0F)는 빼고 키를 만든다"""
+def load_names(cldr_dir, lang):
+    """CLDR 주석(tts)을 이모지 문자 → 이름으로 (lang: ko, ja, zh_Hant). 변형 선택자(FE0F)는 빼고 키를 만든다"""
     names = {}
     if not cldr_dir:
         return names
-    for file, root in (("ko.json", "annotations"), ("ko_derived.json", "annotationsDerived")):
+    for file, root in ((f"{lang}.json", "annotations"), (f"{lang}_derived.json", "annotationsDerived")):
         path = os.path.join(cldr_dir, file)
         if not os.path.exists(path):
             continue
@@ -158,7 +158,7 @@ def load_korean_names(cldr_dir):
     return names
 
 
-def process(emoji_dir, ko_names):
+def process(emoji_dir, names):
     meta_path = os.path.join(emoji_dir, "metadata.json")
     if not os.path.exists(meta_path):
         return []
@@ -180,7 +180,9 @@ def process(emoji_dir, ko_names):
         "source": "fluent-emoji",
         "key": key,
         "name": meta.get("cldr") or meta.get("tts") or key,
-        "name_ko": ko_names.get(meta.get("glyph", "").replace("\ufe0f", "")),
+        "name_ko": names["ko"].get(meta.get("glyph", "").replace("\ufe0f", "")),
+        "name_ja": names["ja"].get(meta.get("glyph", "").replace("\ufe0f", "")),
+        "name_zh_hant": names["zh_Hant"].get(meta.get("glyph", "").replace("\ufe0f", "")),
         "glyph": meta.get("glyph", ""),
         "unicode": meta.get("unicode", ""),
         "group": meta.get("group", ""),
@@ -210,7 +212,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("fluent_root")
     ap.add_argument("output")
-    ap.add_argument("--cldr-dir", default=None, help="fetch_sources.sh가 받은 CLDR 한국어 주석 폴더")
+    ap.add_argument("--cldr-dir", default=None, help="fetch_sources.sh가 받은 CLDR 주석 폴더 (한국어·일본어·중국어 번체 이름)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--only", nargs="*", default=None, help="이모지 폴더 이름 (테스트용)")
     args = ap.parse_args()
@@ -220,11 +222,11 @@ def main():
         dirs = [d for d in dirs if os.path.basename(d) in set(args.only)]
     if args.limit:
         dirs = dirs[:args.limit]
-    ko_names = load_korean_names(args.cldr_dir)
+    names = {lang: load_names(args.cldr_dir, lang) for lang in ("ko", "ja", "zh_Hant")}
     candidates = []
     for i, d in enumerate(dirs, 1):
         try:
-            candidates += process(d, ko_names)
+            candidates += process(d, names)
         except Exception as e:  # 일부 SVG 렌더 실패는 건너뛴다
             print(f"skip {os.path.basename(d)}: {e}", file=sys.stderr)
         if i % 100 == 0:

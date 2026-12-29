@@ -30,6 +30,8 @@ class RewardedAdManager(
     private val context: Context,
     private val ads: AdsManager,
     private val scope: CoroutineScope,
+    /** 보상형도 전면을 덮으므로 다른 광고와 간격 규칙을 함께 쓴다 */
+    private val policy: FullScreenAdPolicy,
     private val unitId: String = AdConfig.REWARDED_ID,
 ) {
     private var ad: RewardedAd? = null
@@ -74,6 +76,14 @@ class RewardedAdManager(
         }
     }
 
+    /** 광고가 필요해질 것 같을 때(예: 힌트 소진 안내를 띄울 때) 실패 대기 중이면 바로 다시 로드한다 */
+    fun preload() {
+        if (_state.value == RewardedState.NOT_READY) {
+            retryJob?.cancel()
+            load()
+        }
+    }
+
     /**
      * 광고를 보여준다. 준비되지 않았으면 false (이때 로드를 재촉한다).
      * @param onRewarded 사용자가 끝까지 시청해 보상을 받을 때 1회 호출
@@ -82,26 +92,26 @@ class RewardedAdManager(
     fun show(activity: Activity, onRewarded: () -> Unit, onClosed: () -> Unit = {}): Boolean {
         val current = ad
         if (current == null) {
-            if (_state.value == RewardedState.NOT_READY) {
-                retryJob?.cancel()
-                load()
-            }
+            preload()
             return false
         }
         ad = null
         _state.value = RewardedState.NOT_READY
         current.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
+                policy.onShowEnded()
                 onClosed()
                 load()
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 Log.w(TAG, "show failed: ${error.code} ${error.message}")
+                policy.onShowEnded()
                 onClosed()
                 load()
             }
         }
+        policy.onShowStarted(FullScreenAdPolicy.Kind.REWARDED)
         current.show(activity) { onRewarded() }
         return true
     }

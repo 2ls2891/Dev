@@ -1,33 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 런처 아이콘 전경: 5x5 하트 노노그램 (108dp 캔버스, 가운데 66dp 안전 영역) -->
+<!-- 런처 아이콘 전경: 7x7 하트 노노그램 (스토어 아이콘 ic_launcher-playstore.png 와 같은 디자인, 단서 숫자는 작은 크기에서 안 읽혀 뺐다) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#7C7CE0" android:pathData="M29.6,29.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M39.6,29.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M49.6,29.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M59.6,29.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M69.6,29.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M29.6,39.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M39.6,39.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M49.6,39.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M59.6,39.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M69.6,39.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M29.6,49.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M39.6,49.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M49.6,49.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M59.6,49.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M69.6,49.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M29.6,59.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M39.6,59.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M49.6,59.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M59.6,59.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M69.6,59.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M29.6,69.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M39.6,69.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M49.6,69.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M59.6,69.6h8.8v8.8h-8.8z" />
-    <path android:fillColor="#7C7CE0" android:pathData="M69.6,69.6h8.8v8.8h-8.8z" />
+    <path android:fillColor="#FFFFFDF8" android:pathData="M31.60,31.60h44.80v44.80h-44.80z" />
+    <path android:fillColor="#D9FFE066" android:pathData="M30.40,32.20h47.20v5.20h-47.20z" />
+    <path android:strokeColor="#FF26304F" android:strokeWidth="0.45" android:pathData="M38.00,31.60v44.80M44.40,31.60v44.80M50.80,31.60v44.80M57.20,31.60v44.80M63.60,31.60v44.80M70.00,31.60v44.80M31.60,38.00h44.80M31.60,44.40h44.80M31.60,50.80h44.80M31.60,57.20h44.80M31.60,63.60h44.80M31.60,70.00h44.80" />
+    <path android:fillColor="#FF26304F" android:pathData="M38.00,38.00h6.40v6.40h-6.40zM44.40,38.00h6.40v6.40h-6.40zM57.20,38.00h6.40v6.40h-6.40zM63.60,38.00h6.40v6.40h-6.40zM38.00,44.40h6.40v6.40h-6.40zM44.40,44.40h6.40v6.40h-6.40zM50.80,44.40h6.40v6.40h-6.40zM57.20,44.40h6.40v6.40h-6.40zM63.60,44.40h6.40v6.40h-6.40zM38.00,50.80h6.40v6.40h-6.40zM44.40,50.80h6.40v6.40h-6.40zM50.80,50.80h6.40v6.40h-6.40zM57.20,50.80h6.40v6.40h-6.40zM63.60,50.80h6.40v6.40h-6.40zM44.40,57.20h6.40v6.40h-6.40zM50.80,57.20h6.40v6.40h-6.40zM57.20,57.20h6.40v6.40h-6.40zM50.80,63.60h6.40v6.40h-6.40z" />
+    <path android:strokeColor="#FFE0533D" android:strokeWidth="1.1" android:strokeLineCap="round" android:pathData="M65.30,71.70l3.00,3.00M68.30,71.70l-3.00,3.00" />
+    <path android:strokeColor="#FF26304F" android:strokeWidth="1.1" android:strokeLineJoin="round" android:pathData="M31.60,31.60h44.80v44.80h-44.80z" />
 </vector>

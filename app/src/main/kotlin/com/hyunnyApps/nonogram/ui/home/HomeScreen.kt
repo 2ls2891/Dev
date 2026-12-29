@@ -1,5 +1,10 @@
 package com.hyunnyApps.nonogram.ui.home
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.hyunnyApps.nonogram.data.RANDOM
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,18 +50,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.hyunnyApps.nonogram.ads.RewardedState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hyunnyApps.nonogram.R
 import com.hyunnyApps.nonogram.ui.components.TopSafeInsets
 import com.hyunnyApps.nonogram.ads.RewardedAdManager
-import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.ui.components.Adaptive
 import com.hyunnyApps.nonogram.ui.components.LevelTag
@@ -75,27 +83,36 @@ import com.hyunnyApps.nonogram.ui.theme.LocalNoteColors
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
-private val hand16 = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
-private val hand20 = TextStyle(fontFamily = HandFont, fontSize = 22.sp, lineHeight = 24.sp)
+private val hand16 get() = TextStyle(fontFamily = HandFont, fontSize = 18.sp, lineHeight = 20.sp)
+private val hand20 get() = TextStyle(fontFamily = HandFont, fontSize = 22.sp, lineHeight = 24.sp)
 
 @Composable
 fun HomeScreen(
     rewarded: RewardedAdManager,
     player: PlayerRepository,
     onOpenPuzzle: (source: String, puzzleId: String) -> Unit,
+    onOpenDaily: (puzzleId: String, day: Long) -> Unit,
     onOpenPack: (packId: String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTutorial: () -> Unit,
     onOpenGallery: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenArchive: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var endlessPicker by rememberSaveable { mutableStateOf(false) }
+    // 다시 보일 때마다 날짜 확인 (자정이 지나면 오늘의 퍼즐·무료 힌트 갱신)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     val activity = LocalActivity.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deniedText = stringResource(R.string.reminder_denied)
     val keptText = stringResource(R.string.streak_kept)
     val notReadyText = stringResource(R.string.reward_not_ready)
+    val grantedText = pluralStringResource(R.plurals.reward_granted, PlayerRepository.REWARDED_HINTS, PlayerRepository.REWARDED_HINTS)
+    var hintOffer by rememberSaveable { mutableStateOf(false) }
+    val rewardedState by rewarded.state.collectAsStateWithLifecycle()
     val setReminder = rememberReminderSetter(player) { scope.launch { snackbar.showSnackbar(deniedText) } }
 
     // 첫 실행이면 규칙 튜토리얼을 한 번 자동으로 보여준다
@@ -105,6 +122,17 @@ fun HomeScreen(
     Box(Modifier.fillMaxSize()) {
         if (state.loading) {
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = LocalNoteColors.current.ink)
+            return@Box
+        }
+        if (state.error) {
+            Column(
+                Modifier.align(Alignment.Center).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.error_load), style = MaterialTheme.typography.titleLarge, color = LocalNoteColors.current.ink)
+                StickerButton(stringResource(R.string.retry), viewModel::retry, modifier = Modifier.width(200.dp))
+            }
             return@Box
         }
         // 오늘 할 일: 기록 끊김, 오늘의 퍼즐, 이어하기, 처음 안내, 알림 제안
@@ -120,8 +148,10 @@ fun HomeScreen(
                     }
                 }
             }
-            state.daily?.let { daily -> item { DailyCard(daily) { onOpenPuzzle(DAILY, daily.puzzle.id) } } }
-            state.continueItem?.let { c -> item { ContinueCard(c) { onOpenPuzzle(c.source, c.puzzle.id) } } }
+            state.daily?.let { daily -> item { DailyCard(daily) { onOpenDaily(daily.puzzle.id, daily.day) } } }
+            state.continueItem?.let { c ->
+                item { ContinueCard(c) { if (c.day != null) onOpenDaily(c.puzzle.id, c.day) else onOpenPuzzle(c.source, c.puzzle.id) } }
+            }
             if (!state.tutorialSeen) item { TutorialCard(onOpenTutorial) }
             if (state.showReminderCard) {
                 item { ReminderCard(onYes = { setReminder(19) }, onNo = viewModel::dismissReminderCard) }
@@ -129,7 +159,14 @@ fun HomeScreen(
         }
         // 퍼즐 책장: 컬렉션, 기본/컬러 탭, 테마별 노트
         val libraryItems: LazyListScope.() -> Unit = {
-            item { CollectionRow(state.completedTotal, state.totalPuzzles, onOpenGallery) }
+            item {
+                Column {
+                    ShelfRow(PixelIcons.Frame, stringResource(R.string.gallery_title), stringResource(R.string.gallery_progress, state.completedTotal, state.totalPuzzles), onOpenGallery)
+                    ShelfRow(PixelIcons.Chart, stringResource(R.string.stats_title), null, onOpenStats)
+                    ShelfRow(PixelIcons.Calendar, stringResource(R.string.archive_title), null, onOpenArchive)
+                    ShelfRow(PixelIcons.Infinity, stringResource(R.string.endless_title), stringResource(R.string.endless_desc)) { endlessPicker = true }
+                }
+            }
             item { NoteTabs(state.kind, viewModel::selectKind) }
             items(state.sections, key = { "${state.kind}-${it.theme}" }) { section ->
                 ThemeSectionView(section) { onOpenPack(it) }
@@ -145,7 +182,7 @@ fun HomeScreen(
                         contentPadding = PaddingValues(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        item { Header(state, onOpenTutorial, onOpenSettings) }
+                        item { Header(state, onOpenSettings) { rewarded.preload(); hintOffer = true } }
                         todayItems()
                     }
                     LazyColumn(
@@ -162,7 +199,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    item { Header(state, onOpenTutorial, onOpenSettings) }
+                    item { Header(state, onOpenSettings) { rewarded.preload(); hintOffer = true } }
                     todayItems()
                     libraryItems()
                 }
@@ -170,10 +207,74 @@ fun HomeScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+    if (hintOffer) {
+        AlertDialog(
+            onDismissRequest = { hintOffer = false },
+            containerColor = LocalNoteColors.current.card,
+            icon = { PixelIcon(PixelIcons.Bulb, size = 36.dp) },
+            title = { Text(stringResource(R.string.hint_refill_title), style = MaterialTheme.typography.headlineSmall) },
+            text = { Text(pluralStringResource(R.plurals.reward_text, PlayerRepository.REWARDED_HINTS, PlayerRepository.REWARDED_HINTS)) },
+            confirmButton = {
+                val ready = rewardedState == RewardedState.READY
+                StickerButton(
+                    stringResource(if (ready) R.string.reward_watch else R.string.reward_loading),
+                    enabled = ready && state.hints < PlayerRepository.MAX_HINTS,
+                    onClick = {
+                        hintOffer = false
+                        val shown = activity != null && rewarded.show(activity, onRewarded = {
+                            viewModel.onHintsEarned()
+                            scope.launch { snackbar.showSnackbar(grantedText) }
+                        })
+                        if (!shown) scope.launch { snackbar.showSnackbar(notReadyText) }
+                    },
+                    height = 46.dp,
+                    modifier = Modifier.width(170.dp),
+                )
+            },
+            dismissButton = { TextButton(onClick = { hintOffer = false }) { Text(stringResource(R.string.cancel), color = LocalNoteColors.current.inkSoft) } },
+        )
+    }
+    if (endlessPicker) {
+        EndlessSizeDialog(
+            onPick = { size ->
+                endlessPicker = false
+                viewModel.startEndless(size) { id -> onOpenPuzzle(RANDOM, id) }
+            },
+            onDismiss = { endlessPicker = false },
+        )
+    }
+}
+
+/** 무한 모드 크기 고르기 */
+@Composable
+private fun EndlessSizeDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val note = LocalNoteColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = note.card,
+        icon = { PixelIcon(PixelIcons.Infinity, size = 36.dp) },
+        title = { Text(stringResource(R.string.endless_title), style = MaterialTheme.typography.headlineSmall, color = note.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.endless_pick_size), style = MaterialTheme.typography.bodyMedium, color = note.inkSoft)
+                for ((size, level) in listOf(10 to 1, 15 to 2, 20 to 3)) {
+                    StickerButton(
+                        stringResource(R.string.size_format, size, size) + "  ·  " + stringResource(levelName(level)),
+                        { onPick(size) },
+                        style = if (size == 10) StickerStyle.Primary else StickerStyle.Plain,
+                        height = 48.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = note.inkSoft) } },
+    )
 }
 
 @Composable
-private fun Header(state: HomeUiState, onHelp: () -> Unit, onSettings: () -> Unit) {
+private fun Header(state: HomeUiState, onSettings: () -> Unit, onHints: () -> Unit) {
     val note = LocalNoteColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -185,11 +286,11 @@ private fun Header(state: HomeUiState, onHelp: () -> Unit, onSettings: () -> Uni
         }
         HudItem(PixelIcons.Flame, state.streak.toString())
         Spacer(Modifier.width(10.dp))
-        HudItem(PixelIcons.Bulb, state.hints.toString())
-        Spacer(Modifier.width(6.dp))
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.help), onClick = onHelp), contentAlignment = Alignment.Center) {
-            PixelIcon(PixelIcons.Help, size = 20.dp)
+        // 힌트 개수를 누르면 광고 보고 충전
+        Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.hint_refill_title), onClick = onHints).padding(4.dp)) {
+            HudItem(PixelIcons.Bulb, state.hints.toString())
         }
+        Spacer(Modifier.width(2.dp))
         Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.settings_title), onClick = onSettings), contentAlignment = Alignment.Center) {
             PixelIcon(PixelIcons.Gear, size = 20.dp)
         }
@@ -398,17 +499,18 @@ private fun ReminderCard(onYes: () -> Unit, onNo: () -> Unit) {
     }
 }
 
+/** 책장 위 바로가기 한 줄 (내 컬렉션 / 기록 / 지난 퍼즐) */
 @Composable
-private fun CollectionRow(collected: Int, total: Int, onClick: () -> Unit) {
+private fun ShelfRow(icon: com.hyunnyApps.nonogram.ui.components.PixelArt, title: String, trailing: String?, onClick: () -> Unit) {
     val note = LocalNoteColors.current
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PixelIcon(PixelIcons.Frame, size = 28.dp)
+        PixelIcon(icon, size = 28.dp)
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.gallery_title), style = MaterialTheme.typography.titleLarge, color = note.ink, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.gallery_progress, collected, total), style = hand16, color = note.inkSoft)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = note.ink, modifier = Modifier.weight(1f))
+        if (trailing != null) Text(trailing, style = hand16, color = note.inkSoft)
         Text("  ›", style = hand20, color = note.inkSoft)
     }
 }

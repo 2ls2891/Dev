@@ -28,6 +28,7 @@ python3 -I content/scripts/rasterize_fluent.py content/.cache/fluentui-emoji con
 | 흑백 충실도 | 줄인 격자와 고해상도 원본의 IoU ≥ 0.60 (10×10은 0.72) |
 | 채움 비율 | 흑백 15~75%, 컬러 25% 이상 |
 | 컬러 | 15×15 이상, 2~6색, 색끼리 RGB 거리 48 이상 (비슷한 색은 래스터화 단계에서 병합) |
+| 단서 양 | 한 줄 단서 묶음 12개 이하 (`MAX_CLUE_BLOCKS`). 넘으면 폰에서 단서가 화면을 거의 다 차지한다. 같은 그림의 더 작은 크기가 통과하면 그 크기로 수록 |
 
 ## 난이도
 `nonogram-core/Difficulty.kt` 한 곳에서 정의한다.
@@ -45,8 +46,11 @@ python3 -I content/scripts/rasterize_fluent.py content/.cache/fluentui-emoji con
 2. 여러 후보 파일을 합쳐서 `build` 를 실행한다 (합치기: `jq -s add a.json b.json > all.json`).
 3. `content/REPORT.md` 와 미리보기를 확인하고 커밋한다.
 
+이미 만든 팩에 새 기준을 적용할 때(출시 전에만): `./gradlew :puzzle-tool:run --args="prune content/packs"`
+→ 단서 묶음이 `MAX_CLUE_BLOCKS` 를 넘거나 `EXCLUDED_KEYS`(술·담배·무례한 손짓·종교 상징·영토 지도 등 등급·지역 민감 소재)에 든 퍼즐을 팩·데일리에서 빼고, 데일리는 빠진 자리부터 요일별 난이도에 맞춰 다시 배치한 뒤 index/REPORT 를 다시 쓴다. 이후 `testvectors`, `python3 scripts/subset_fonts.py`(퍼즐 이름 글자가 바뀌므로) 와 `./gradlew test` 를 다시 돌린다. `build` 도 같은 기준으로 후보를 거른다.
+
 `--fresh` 는 출시 전에만 쓴다. 출시 후에 쓰면 퍼즐 배치가 바뀌어 진행 데이터·데일리 일정이 깨진다.
-데일리 epoch(기본 2027-01-04, 월요일)도 출시 전에 확정해야 하며 이후 변경 불가다.
+데일리 epoch(기본 2026-10-19, 월요일)도 출시 전에 확정해야 하며 이후 변경 불가다.
 
 ## 더 늘리고 싶을 때
 - 탈락한 `not-unique` 그림(약 250개): "처음부터 채워진 힌트 칸(givens)"을 몇 개 주면 살릴 수 있다 → 형식 확장 필요.

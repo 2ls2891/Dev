@@ -15,7 +15,9 @@ import com.hyunnyApps.nonogram.AppContainer
 import com.hyunnyApps.nonogram.core.daily.DailyCalendar
 import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.ui.gallery.GalleryScreen
+import com.hyunnyApps.nonogram.ui.archive.ArchiveScreen
 import com.hyunnyApps.nonogram.ui.game.GameScreen
+import com.hyunnyApps.nonogram.ui.stats.StatsScreen
 import com.hyunnyApps.nonogram.ui.game.GameViewModel
 import com.hyunnyApps.nonogram.ui.home.HomeScreen
 import com.hyunnyApps.nonogram.ui.pack.PackScreen
@@ -28,14 +30,18 @@ import java.time.LocalDate
 private object Routes {
     const val HOME = "home"
     const val PACK = "pack/{${PackViewModel.ARG_PACK_ID}}"
-    const val GAME = "game/{${GameViewModel.ARG_SOURCE}}/{${GameViewModel.ARG_PUZZLE_ID}}"
+    const val GAME = "game/{${GameViewModel.ARG_SOURCE}}/{${GameViewModel.ARG_PUZZLE_ID}}?${GameViewModel.ARG_DAY}={${GameViewModel.ARG_DAY}}"
     const val SETTINGS = "settings"
     const val LICENSES = "licenses"
     const val TUTORIAL = "tutorial"
     const val GALLERY = "gallery"
+    const val STATS = "stats"
+    const val ARCHIVE = "archive"
 
     fun pack(id: String) = "pack/${Uri.encode(id)}"
     fun game(source: String, id: String) = "game/${Uri.encode(source)}/${Uri.encode(id)}"
+    /** 데일리는 그 날(dayIndex)까지 넘겨야 날짜별 진행으로 저장된다 */
+    fun daily(id: String, day: Long) = "game/$DAILY/${Uri.encode(id)}?${GameViewModel.ARG_DAY}=$day"
 }
 
 /**
@@ -56,7 +62,7 @@ fun NonogramNavHost(
         val daily = container.content.daily()
         val index = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), container.today())
         val puzzle = daily.puzzles[DailyCalendar.puzzlePosition(index, daily.puzzles.size)]
-        nav.navigate(Routes.game(DAILY, puzzle.id)) { launchSingleTop = true }
+        nav.navigate(Routes.daily(puzzle.id, index)) { launchSingleTop = true }
         onDailyOpened()
     }
 
@@ -66,10 +72,13 @@ fun NonogramNavHost(
                 rewarded = container.rewarded,
                 player = container.player,
                 onOpenPuzzle = { source, id -> nav.navigate(Routes.game(source, id)) },
+                onOpenDaily = { id, day -> nav.navigate(Routes.daily(id, day)) },
                 onOpenPack = { nav.navigate(Routes.pack(it)) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenTutorial = { nav.navigate(Routes.TUTORIAL) { launchSingleTop = true } },
                 onOpenGallery = { nav.navigate(Routes.GALLERY) },
+                onOpenStats = { nav.navigate(Routes.STATS) },
+                onOpenArchive = { nav.navigate(Routes.ARCHIVE) },
             )
         }
         composable(Routes.PACK, arguments = listOf(navArgument(PackViewModel.ARG_PACK_ID) { type = NavType.StringType })) {
@@ -83,10 +92,16 @@ fun NonogramNavHost(
             arguments = listOf(
                 navArgument(GameViewModel.ARG_SOURCE) { type = NavType.StringType },
                 navArgument(GameViewModel.ARG_PUZZLE_ID) { type = NavType.StringType },
+                navArgument(GameViewModel.ARG_DAY) {
+                    type = NavType.LongType
+                    defaultValue = GameViewModel.NO_DAY
+                },
             ),
         ) {
             GameScreen(
                 rewarded = container.rewarded,
+                interstitial = container.interstitial,
+                review = container.review,
                 sound = container.sound,
                 hapticEnabled = hapticOn,
                 onBack = { nav.popBackStack() },
@@ -105,11 +120,20 @@ fun NonogramNavHost(
                 onBack = { nav.popBackStack() },
                 onOpenRules = { nav.navigate(Routes.TUTORIAL) },
                 onOpenLicenses = { nav.navigate(Routes.LICENSES) },
+                onConsentChanged = container.ads::initializeIfAllowed,
             )
         }
         composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.GALLERY) {
-            GalleryScreen(onBack = { nav.popBackStack() }, onOpenPuzzle = { source, id -> nav.navigate(Routes.game(source, id)) })
+            GalleryScreen(
+                onBack = { nav.popBackStack() },
+                onOpenPuzzle = { source, id -> nav.navigate(Routes.game(source, id)) },
+                onOpenDaily = { id, day -> nav.navigate(Routes.daily(id, day)) },
+            )
+        }
+        composable(Routes.STATS) { StatsScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ARCHIVE) {
+            ArchiveScreen(container.rewarded, onBack = { nav.popBackStack() }, onOpenDaily = { id, day -> nav.navigate(Routes.daily(id, day)) })
         }
         composable(Routes.TUTORIAL) {
             TutorialScreen(onMarkSeen = container.player::markTutorialSeen, onDone = { nav.popBackStack() })

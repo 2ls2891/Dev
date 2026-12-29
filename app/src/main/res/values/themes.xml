@@ -3,4 +3,15 @@
     <style name="Theme.Nonogram" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!--
+      시작 화면(스플래시): 모눈종이 색 바탕 + 앱 아이콘의 하트 노노그램.
+      Android 12 부터 시스템이 직접 그리므로 전체 화면 이미지는 쓸 수 없고 아이콘·배경만 정할 수 있다.
+      홈 콘텐츠를 다 읽을 때까지(최대 2.5초) 유지한다 → MainActivity
+    -->
+    <style name="Theme.Nonogram.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Nonogram</item>
+    </style>
 </resources>

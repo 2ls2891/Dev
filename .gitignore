@@ -8,3 +8,6 @@ local.properties
 content/.cache/
 content/build/
 __pycache__/
+
+# 서명된 릴리즈 산출물 (AAB·매핑)
+release/

@@ -19,6 +19,7 @@ import androidx.work.WorkerParameters
 import com.hyunnyApps.nonogram.MainActivity
 import com.hyunnyApps.nonogram.NonogramApplication
 import com.hyunnyApps.nonogram.R
+import com.hyunnyApps.nonogram.data.dailyProgressId
 import com.hyunnyApps.nonogram.core.daily.DailyCalendar
 import kotlinx.coroutines.flow.first
 import java.time.Duration
@@ -91,8 +92,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val daily = container.content.daily()
         val today = LocalDate.now()
         val todayIndex = DailyCalendar.dayIndex(LocalDate.parse(daily.epoch), today)
-        val puzzle = daily.puzzles[DailyCalendar.puzzlePosition(todayIndex, daily.puzzles.size)]
-        if (container.progress.isCompleted(puzzle.id)) return Result.success()
+        if (container.progress.isCompleted(dailyProgressId(todayIndex))) return Result.success()
         val streak = container.player.streak.first().displayed(todayIndex)
         DailyReminder.post(applicationContext, streak)
         return Result.success()

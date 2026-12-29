@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.ui.theme
 
+import androidx.compose.ui.platform.LocalConfiguration
+import java.util.Locale
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +89,10 @@ data class BoardColors(
     val activeLine: Color,
     val activeClue: Color,
     val highlight: Color,
+    /** 실수 표시 (빨간 색연필) */
+    val mistake: Color,
+    /** 넘치는 단서를 가리는 그라데이션 색 (단서 뒤 종이색) */
+    val clueFade: Color,
 )
 
 private val LightBoard = BoardColors(
@@ -101,6 +107,8 @@ private val LightBoard = BoardColors(
     activeLine = Color(0x33FFE066),
     activeClue = Color(0x99FFE066),
     highlight = LightNote.redPencil,
+    mistake = LightNote.redPencil,
+    clueFade = LightNote.paper,
 )
 
 private val DarkBoard = BoardColors(
@@ -115,6 +123,8 @@ private val DarkBoard = BoardColors(
     activeLine = Color(0x26FFE066),
     activeClue = Color(0x55FFE066),
     highlight = DarkNote.redPencil,
+    mistake = DarkNote.redPencil,
+    clueFade = DarkNote.paper,
 )
 
 /** 난이도 1~5 색 (입문 → 전문가), 색연필 톤 */
@@ -140,13 +150,37 @@ val InkOptions = listOf(
     InkOption(Color(0xFF7C4A1E), Color(0xFFD6A274)), // 코코아
 )
 
-/** 손글씨 제목체 (Gaegu, SIL OFL 1.1) */
-val HandFont = FontFamily(Font(R.font.gaegu_bold, FontWeight.Bold))
+/*
+ * 손글씨 제목 글꼴 (모두 SIL OFL 1.1, 앱 문자열·퍼즐 이름 글자만 추린 글꼴: scripts/subset_fonts.py)
+ *  - hand          Gaegu (한국어·영어 등)
+ *  - hand_ja       Klee One (일본어)
+ *  - hand_zh_hant  Iansui (중국어 번체)
+ * 같은 리소스 이름을 언어 폴더로 나누면 Compose 가 처음 읽은 글꼴을 계속 써서, 앱을 켠 채 언어를 바꾸면
+ * 새 언어 글꼴로 안 바뀐다. 그래서 이름을 나누고 [HandFont] 가 지금 언어로 고른다. 없는 글자는 기기 기본 글꼴로 보인다.
+ */
+private val GaeguFamily = FontFamily(Font(R.font.hand, FontWeight.Bold))
+private val KleeOneFamily = FontFamily(Font(R.font.hand_ja, FontWeight.Bold))
+private val IansuiFamily = FontFamily(Font(R.font.hand_zh_hant, FontWeight.Bold))
+
+/** 지금 앱 언어 ([NonogramTheme] 이 화면을 그릴 때마다 갱신. 언어가 바뀌면 화면이 다시 만들어진다) */
+@Volatile
+private var handFontLocale: Locale = Locale.getDefault()
+
+/** 손글씨 제목 글꼴 (앱 언어에 맞는 것). TextStyle 을 미리 만들어 두지 말고 쓸 때 읽을 것 */
+val HandFont: FontFamily
+    get() {
+        val l = handFontLocale
+        return when {
+            l.language == "ja" -> KleeOneFamily
+            l.language == "zh" && (l.script == "Hant" || (l.script.isEmpty() && l.country in setOf("TW", "HK", "MO"))) -> IansuiFamily
+            else -> GaeguFamily
+        }
+    }
 
 private fun hand(size: Int, line: Int = size + 4) =
     TextStyle(fontFamily = HandFont, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = line.sp)
 
-private val AppTypography = Typography().let { t ->
+private val AppTypography get() = Typography().let { t ->
     t.copy(
         displayMedium = hand(46, 50),
         headlineLarge = hand(36, 40),
@@ -166,6 +200,8 @@ private val AppShapes = Shapes(
 
 @Composable
 fun NonogramTheme(dark: Boolean = isSystemInDarkTheme(), inkIndex: Int = 0, content: @Composable () -> Unit) {
+    // 손글씨 글꼴을 고를 언어 (아래 화면들이 그려지기 전에)
+    LocalConfiguration.current.locales.let { if (!it.isEmpty) handFontLocale = it[0] }
     val note = if (dark) DarkNote else LightNote
     val ink = InkOptions.getOrElse(inkIndex) { InkOptions[0] }
     val board = (if (dark) DarkBoard else LightBoard).copy(monoFill = if (dark) ink.dark else ink.light)
