@@ -83,6 +83,12 @@ class ProgressRepository(rootDir: File, scope: CoroutineScope) {
         return _statuses.value[id]?.completed == true
     }
 
+    /** 요약 로드를 기다린 뒤 전체 상태 (앱을 켠 직후에도 푼 기록이 빠지지 않게) */
+    suspend fun loadedStatuses(): Map<String, PuzzleStatus> {
+        summaryLoaded.await()
+        return _statuses.value
+    }
+
     suspend fun load(id: String): PuzzleProgress? = withContext(Dispatchers.IO) {
         mutex.withLock { readOrNull(fileOf(id)) { json.decodeFromString(PuzzleProgress.serializer(), it) } }
     }

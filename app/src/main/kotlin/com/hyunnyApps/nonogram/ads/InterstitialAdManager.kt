@@ -69,8 +69,18 @@ class InterstitialAdManager(
         })
     }
 
-    /** 퍼즐 하나를 완성할 때마다 */
-    fun onPuzzleCompleted() = policy.onPuzzleCompleted()
+    /** 퍼즐 하나를 완성할 때마다. 오래된 광고는 완성 연출이 나오는 동안 새로 받아 둔다 */
+    fun onPuzzleCompleted() {
+        policy.onPuzzleCompleted()
+        refreshIfExpired()
+    }
+
+    private fun refreshIfExpired() {
+        if (ad != null && SystemClock.elapsedRealtime() - loadedAt > EXPIRY_MS) {
+            ad = null
+            load()
+        }
+    }
 
     /**
      * 결과 화면을 떠난 직후(목록·다음 퍼즐로 이동한 뒤) 호출. 보여줄 때가 됐고 광고가 준비돼 있으면 그 위에 띄운다.
@@ -80,10 +90,7 @@ class InterstitialAdManager(
      * @return 광고를 띄웠으면 true
      */
     fun showIfDue(activity: Activity?): Boolean {
-        if (ad != null && SystemClock.elapsedRealtime() - loadedAt > EXPIRY_MS) {
-            ad = null
-            load()
-        }
+        refreshIfExpired()
         val current = ad
         if (activity == null || current == null || !policy.canShowInterstitial(solvedCount())) {
             if (current == null) load()

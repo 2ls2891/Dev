@@ -1,5 +1,6 @@
 package com.hyunnyApps.nonogram
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.os.SystemClock
@@ -25,6 +26,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import com.hyunnyApps.nonogram.ads.AnchoredBannerAd
 import com.hyunnyApps.nonogram.reminder.DailyReminder
 import com.hyunnyApps.nonogram.ui.NonogramNavHost
@@ -57,7 +60,7 @@ class MainActivity : ComponentActivity() {
         // 1) 이전 실행에서 동의를 받았다면 바로 광고 초기화 (첫 화면 지연 없음)
         container.ads.initializeIfAllowed()
         // 2) 매 실행마다 동의 정보를 갱신하고 필요 시 양식 표시 → 끝나면 다시 초기화 시도
-        container.consent.gatherConsent(this) { container.ads.initializeIfAllowed() }
+        gatherConsent(container)
 
         setContent {
             val ink by container.player.inkIndex.collectAsStateWithLifecycle(initialValue = 0)
@@ -75,6 +78,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * 동의 정보를 받지 못했고(첫 실행 때 오프라인·일시적인 오류) 이전 동의도 없으면 광고를 전혀 요청할 수 없다.
+     * 앱을 다시 켤 때까지 광고가 없는 상태로 남지 않게, 30초 → 최대 5분 간격으로 화면이 보일 때 다시 시도한다.
+     */
+    private fun gatherConsent(container: AppContainer, failures: Int = 0) {
+        container.consent.gatherConsent(this) {
+            container.ads.initializeIfAllowed()
+            if (container.consent.canRequestAds() || !container.consent.updateFailed) return@gatherConsent
+            lifecycleScope.launch {
+                delay((30_000L shl failures.coerceAtMost(4)).coerceAtMost(300_000L))
+                lifecycle.withStarted { gatherConsent(container, failures + 1) }
             }
         }
     }

@@ -52,6 +52,15 @@ data class PuzzleRef(
     val nextId: String?,
 )
 
+/** 열 퍼즐 하나 (완성 화면의 "다음 퍼즐", 튜토리얼 뒤 첫 퍼즐) */
+data class PuzzleLink(val source: String, val puzzleId: String)
+
+/** 테마 표시·추천 순서 (첫 화면에서 친숙한 것부터) */
+private val THEME_ORDER = listOf("nature", "food", "faces", "objects", "activities", "travel", "people", "symbols")
+
+/** [THEME_ORDER] 안의 순번. 목록에 없는 테마는 맨 뒤 */
+fun themeRank(theme: String): Int = THEME_ORDER.indexOf(theme).let { i -> if (i < 0) Int.MAX_VALUE else i }
+
 /**
  * 앱에 번들된 퍼즐 콘텐츠(assets = content/packs) 읽기. 한 번 읽은 파일은 메모리에 둔다.
  */
@@ -131,6 +140,34 @@ class ContentRepository(private val assets: AssetManager) {
         return mutex.withLock {
             daily ?: read(file, DailyOut.serializer()).also { daily = it }
         }
+    }
+
+    /**
+     * 완성한 뒤 이어서 풀 퍼즐. 이미 푼 퍼즐은 건너뛴다.
+     *  - 무한 모드: 다음 번호
+     *  - 팩: 같은 팩의 뒤쪽 → 앞쪽 순으로 안 푼 퍼즐, 팩을 다 풀었으면 다른 팩
+     *  - 데일리: 팩에서 고른다 (오늘의 퍼즐만 풀고 끝나지 않게)
+     */
+    suspend fun nextPuzzle(ref: PuzzleRef, statuses: Map<String, PuzzleStatus>): PuzzleLink? {
+        if (ref.source == RANDOM) return ref.nextId?.let { PuzzleLink(RANDOM, it) }
+        if (ref.source != DAILY) {
+            val puzzles = pack(ref.source).puzzles
+            (puzzles.drop(ref.position + 1) + puzzles.take(ref.position))
+                .firstOrNull { statuses[it.id]?.everSolved != true }
+                ?.let { return PuzzleLink(ref.source, it.id) }
+        }
+        return firstUnsolved(ref.puzzle.kind, statuses, except = ref.source)
+    }
+
+    /** 풀던 팩(없으면 표시 순서대로)에서 안 푼 첫 퍼즐. 팩 안은 쉬운 것부터라 처음이면 가장 쉬운 퍼즐이 나온다 */
+    suspend fun firstUnsolved(kind: String, statuses: Map<String, PuzzleStatus>, except: String? = null): PuzzleLink? {
+        val solvedByPack = statuses.values.filter { it.everSolved }.groupingBy { it.source }.eachCount()
+        return index().packs
+            .filter { it.kind == kind && it.id != except && (solvedByPack[it.id] ?: 0) < it.count }
+            .sortedWith(compareBy({ it.id !in solvedByPack }, { themeRank(it.theme) }, { it.volume }))
+            .firstNotNullOfOrNull { p ->
+                pack(p.id).puzzles.firstOrNull { statuses[it.id]?.everSolved != true }?.let { PuzzleLink(p.id, it.id) }
+            }
     }
 
     suspend fun puzzle(source: String, puzzleId: String): PuzzleRef {

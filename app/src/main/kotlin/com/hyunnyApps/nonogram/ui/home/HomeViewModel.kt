@@ -21,6 +21,7 @@ import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.data.RANDOM
 import com.hyunnyApps.nonogram.data.randomPuzzleId
 import com.hyunnyApps.nonogram.data.dailyProgressId
+import com.hyunnyApps.nonogram.data.themeRank
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -78,9 +79,6 @@ data class HomeUiState(
 
 const val KIND_MONO = "mono"
 const val KIND_COLOR = "color"
-
-/** 테마 표시 순서 (첫 화면에서 친숙한 것부터) */
-private val THEME_ORDER = listOf("nature", "food", "faces", "objects", "activities", "travel", "people", "symbols")
 
 private data class PlayerSnapshot(
     val hints: Int,
@@ -144,7 +142,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             .filter { it.kind == kind }
             .groupBy { it.theme }
             .toList()
-            .sortedBy { (theme, _) -> THEME_ORDER.indexOf(theme).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+            .sortedBy { (theme, _) -> themeRank(theme) }
             .map { (theme, packs) ->
                 ThemeSection(
                     theme = theme,

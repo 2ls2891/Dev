@@ -53,8 +53,8 @@ android {
         applicationId = "com.hyunnyApps.nonogram"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.1"
 
         // 디버그 전용 UMP 테스트: ./gradlew installDebug -Pump.debugEea=true [-Pump.testDeviceId=해시ID]
         buildConfigField("boolean", "UMP_DEBUG_EEA", (providers.gradleProperty("ump.debugEea").orNull == "true").toString())

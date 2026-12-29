@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -25,6 +26,7 @@ import com.hyunnyApps.nonogram.ui.pack.PackViewModel
 import com.hyunnyApps.nonogram.ui.settings.LicensesScreen
 import com.hyunnyApps.nonogram.ui.settings.SettingsScreen
 import com.hyunnyApps.nonogram.ui.tutorial.TutorialScreen
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private object Routes {
@@ -55,6 +57,7 @@ fun NonogramNavHost(
     onDailyOpened: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val scope = rememberCoroutineScope()
     val hapticOn by container.player.hapticOn.collectAsStateWithLifecycle(initialValue = true)
 
     LaunchedEffect(openDaily) {
@@ -136,7 +139,21 @@ fun NonogramNavHost(
             ArchiveScreen(container.rewarded, onBack = { nav.popBackStack() }, onOpenDaily = { id, day -> nav.navigate(Routes.daily(id, day)) })
         }
         composable(Routes.TUTORIAL) {
-            TutorialScreen(onMarkSeen = container.player::markTutorialSeen, onDone = { nav.popBackStack() })
+            TutorialScreen(
+                onMarkSeen = container.player::markTutorialSeen,
+                onDone = { nav.popBackStack() },
+                onStart = {
+                    scope.launch {
+                        // 아직 푼 퍼즐이 없으면 가장 쉬운 퍼즐로 바로 (오늘의 퍼즐은 요일에 따라 30×30 도 나온다)
+                        val statuses = container.progress.loadedStatuses()
+                        val first = if (statuses.values.any { it.everSolved }) null else runCatching { container.content.firstUnsolved("mono", statuses) }.getOrNull()
+                        // 찾는 동안 이미 다른 화면으로 나갔으면(두 번 누름·뒤로 가기) 그대로 둔다
+                        if (nav.currentDestination?.route != Routes.TUTORIAL) return@launch
+                        if (first == null) nav.popBackStack()
+                        else nav.navigate(Routes.game(first.source, first.puzzleId)) { popUpTo(Routes.TUTORIAL) { inclusive = true } }
+                    }
+                },
+            )
         }
     }
 }

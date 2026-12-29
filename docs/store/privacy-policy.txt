@@ -1,5 +1,5 @@
 Nonogram Notebook — Privacy Policy
-Effective: October 18, 2026 · Last updated: October 18, 2026
+Effective: October 18, 2026 · Last updated: December 29, 2026
 
 HyunnyApps provides Nonogram Notebook (Android package: com.hyunnyApps.nonogram) as a free puzzle game supported by advertising. This policy explains the information stored on your device and information processed through advertising and platform services. No account is required.
 
@@ -30,10 +30,10 @@ Daily reminder
 If you turn on the daily reminder, the app asks for notification permission (on Android 13 and later) and schedules a notification on your device. Scheduling uses Android's background work service on your device; no data is sent to us for this. You can turn the reminder off in Settings or block notifications in Android settings at any time.
 
 Sharing pictures
-If you tap Share on a finished puzzle, the app creates an image of that picture in the app's temporary storage and passes it, with a short message, to the app you choose in Android's share sheet. We do not receive the image. The app you choose handles it under its own policies.
+If you tap Share on a finished puzzle, the app creates an image of that picture in the app's temporary storage and passes it, with a short message and a link to this app's Google Play page, to the app you choose in Android's share sheet. We do not receive the image. The app you choose handles it under its own policies.
 
 Play statistics
-Play statistics, records and badges are used locally to show your progress. This version does not include a separate developer analytics or crash-reporting service and does not request Google Play ratings or reviews. Advertising SDK diagnostics are described above.
+Play statistics, records and badges are used locally to show your progress. This version does not include a separate developer analytics or crash-reporting service. After you have solved several puzzles, the app may ask Google Play to show its in-app rating prompt; Google Play decides whether to show it and handles anything you submit, and the app does not learn whether you rated it. Advertising SDK diagnostics are described above.
 
 Sharing and retention
 We do not sell your local game save or provide its contents to advertisers. Google and its advertising partners may process advertising-related data as described in their policies. We may receive advertising performance reports through AdMob.

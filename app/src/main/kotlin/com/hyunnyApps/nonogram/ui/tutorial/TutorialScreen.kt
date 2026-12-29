@@ -90,7 +90,13 @@ private val ExampleReveal = Picture(
 )
 
 @Composable
-fun TutorialScreen(onMarkSeen: suspend () -> Unit, onDone: () -> Unit, initialStep: Int = 0) {
+fun TutorialScreen(
+    onMarkSeen: suspend () -> Unit,
+    onDone: () -> Unit,
+    initialStep: Int = 0,
+    /** 연습까지 마치고 "퍼즐 시작하기"를 눌렀을 때 */
+    onStart: () -> Unit = onDone,
+) {
     LaunchedEffect(Unit) { onMarkSeen() }
     var step by rememberSaveable { mutableIntStateOf(initialStep) }
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(TopSafeInsets)) {
@@ -117,7 +123,7 @@ fun TutorialScreen(onMarkSeen: suspend () -> Unit, onDone: () -> Unit, initialSt
                         }
                     }
                 } else {
-                    PracticeStep(onDone, wide)
+                    PracticeStep(onStart, wide)
                 }
             }
             if (step < STEPS - 1) {
@@ -261,7 +267,7 @@ private val PracticeSaver = Saver<GameSession, String>(
 )
 
 @Composable
-private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
+private fun PracticeStep(onStart: () -> Unit, wide: Boolean) {
     val session = rememberSaveable(saver = PracticeSaver) { GameSession(Grid.fromRows(TutorialHeart)) }
     var version by remember { mutableLongStateOf(0L) }
     var tool by rememberSaveable { mutableIntStateOf(1) }
@@ -291,7 +297,7 @@ private fun PracticeStep(onDone: () -> Unit, wide: Boolean) {
             // 마지막: 실제 퍼즐은 이렇게 생겼고, 다 풀면 이런 그림이 나온다
             ExampleResult(wide)
             Spacer(Modifier.height(8.dp))
-            StickerButton(stringResource(R.string.tutorial_done_button), onDone, icon = PixelIcons.Play, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth())
+            StickerButton(stringResource(R.string.tutorial_done_button), onStart, icon = PixelIcons.Play, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth())
         }
         return
     }

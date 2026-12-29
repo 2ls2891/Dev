@@ -25,6 +25,7 @@ import com.hyunnyApps.nonogram.NonogramApplication
 import com.hyunnyApps.nonogram.ads.RewardedState
 import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.PlayerRepository
+import com.hyunnyApps.nonogram.data.PuzzleLink
 import com.hyunnyApps.nonogram.data.PuzzleProgress
 import com.hyunnyApps.nonogram.data.PuzzleRef
 import com.hyunnyApps.nonogram.data.RANDOM
@@ -100,7 +101,8 @@ data class GameUiState(
     val completed: Boolean = false,
     /** 이번에 막 완성했는지 (완성 연출은 이때만 재생, 다시 열면 바로 결과 화면) */
     val justCompleted: Boolean = false,
-    val nextId: String? = null,
+    /** 완성한 뒤 이어서 풀 퍼즐 (안 푼 퍼즐이 없으면 null) */
+    val next: PuzzleLink? = null,
     /** 이 퍼즐의 최고 기록 (푼 적 없으면 null) */
     val bestMs: Long? = null,
     /** 방금 푼 기록이 최고 기록을 갱신했는지 */
@@ -250,7 +252,6 @@ class GameViewModel(
                     completed = saved?.completed == true,
                     revealed = revealed,
                     elapsedMs = accumulatedMs,
-                    nextId = r.nextId,
                 )
             }
             publishBoard()
@@ -260,6 +261,10 @@ class GameViewModel(
                 container.player.setLastPlayed(source, puzzleId, dailyDay)
                 parseRandomPuzzleId(puzzleId)?.takeIf { source == RANDOM }?.let { (size, seed) -> container.player.noteEndlessSeed(size, seed) }
             }
+            // 다른 팩을 읽을 수도 있으므로 판을 먼저 보여준 뒤 찾는다. 못 찾아도 게임은 그대로 할 수 있다
+            val next = runCatching { container.content.nextPuzzle(r, container.progress.loadedStatuses()) }
+                .onFailure { Log.w(TAG, "next puzzle", it) }.getOrNull()
+            _state.update { it.copy(next = next) }
         } catch (e: Exception) {
             Log.e(TAG, "load failed: $source/$puzzleId", e)
             _state.update { it.copy(loading = false, error = true) }

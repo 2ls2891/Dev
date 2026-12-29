@@ -24,6 +24,10 @@ class ConsentManager(context: Context) {
     /** 설정 화면에 "개인정보 설정" 버튼을 보여야 하는지 */
     val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired.asStateFlow()
 
+    /** 마지막 동의 정보 갱신이 실패했는지 (사용자가 양식에 답하지 않은 경우와 구분해, 실패일 때만 다시 시도한다) */
+    var updateFailed = false
+        private set
+
     /** 이전 실행에서 이미 동의를 받았다면 즉시 true (앱 시작 지연 없이 광고 초기화 가능) */
     fun canRequestAds(): Boolean = consentInformation.canRequestAds()
 
@@ -51,6 +55,7 @@ class ConsentManager(context: Context) {
             activity,
             params,
             {
+                updateFailed = false
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
                     if (formError != null) Log.w(TAG, "consent form: ${formError.errorCode} ${formError.message}")
                     _privacyOptionsRequired.value = isPrivacyOptionsRequired()
@@ -58,6 +63,7 @@ class ConsentManager(context: Context) {
                 }
             },
             { requestError ->
+                updateFailed = true
                 Log.w(TAG, "consent update: ${requestError.errorCode} ${requestError.message}")
                 onFinished()
             },

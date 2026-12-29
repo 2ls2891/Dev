@@ -15,6 +15,7 @@ import com.hyunnyApps.nonogram.data.PlayerRepository
 import com.hyunnyApps.nonogram.data.ProgressRepository
 import com.hyunnyApps.nonogram.feedback.SoundManager
 import com.hyunnyApps.nonogram.review.ReviewPrompter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -30,7 +31,9 @@ class AppContainer(app: Application) {
     val consent = ConsentManager(app)
     val ads = AdsManager(app, consent, appScope)
     /** 전면형 광고(전면·앱 오프닝·보상형) 빈도 규칙 */
-    val adPolicy = FullScreenAdPolicy()
+    val adPolicy = FullScreenAdPolicy(onCountChanged = { n -> appScope.launch { player.setCompletionsSinceAd(n) } }).also { policy ->
+        appScope.launch(Dispatchers.Main) { policy.restoreCompletions(player.completionsSinceAd.first()) }
+    }
     private val solvedCount = { progress.statuses.value.values.count { it.everSolved } }
     val rewarded = RewardedAdManager(app, ads, appScope, adPolicy)
     val interstitial = InterstitialAdManager(app, ads, adPolicy, appScope, solvedCount)

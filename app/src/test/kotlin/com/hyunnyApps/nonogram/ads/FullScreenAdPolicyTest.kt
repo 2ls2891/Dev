@@ -5,12 +5,13 @@ import com.hyunnyApps.nonogram.ads.FullScreenAdPolicy.Companion.APP_OPEN_MIN_GAP
 import com.hyunnyApps.nonogram.ads.FullScreenAdPolicy.Companion.MIN_GAP_MS
 import com.hyunnyApps.nonogram.ads.FullScreenAdPolicy.Kind
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FullScreenAdPolicyTest {
     private var clock = 1_000_000L
-    private val policy = FullScreenAdPolicy { clock }
+    private val policy = FullScreenAdPolicy({ clock })
 
     private fun complete(n: Int) = repeat(n) { policy.onPuzzleCompleted() }
 
@@ -32,6 +33,20 @@ class FullScreenAdPolicyTest {
         assertFalse(policy.canShowInterstitial(totalSolved = 10))
         complete(1)
         assertTrue(policy.canShowInterstitial(totalSolved = 10))
+    }
+
+    /** 하루 한 판씩만 풀고 앱을 꺼도 3판째에는 광고 차례가 된다 */
+    @Test
+    fun completionsCarryOverAppRestarts() {
+        var saved = 0
+        repeat(3) { launch ->
+            val p = FullScreenAdPolicy({ clock }) { saved = it }.apply { restoreCompletions(saved) }
+            p.onPuzzleCompleted()
+            assertEquals(launch == 2, p.canShowInterstitial(totalSolved = 10))
+        }
+        val p = FullScreenAdPolicy({ clock }) { saved = it }.apply { restoreCompletions(saved) }
+        p.onShowStarted(Kind.INTERSTITIAL)
+        assertEquals(0, saved)
     }
 
     @Test

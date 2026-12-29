@@ -76,6 +76,10 @@ class PlayerRepository(context: Context) {
     val reviewAskedDay: Flow<Long?> = store.data.map { it[REVIEW_ASKED_DAY] }
     suspend fun setReviewAskedDay(epochDay: Long) { store.edit { it[REVIEW_ASKED_DAY] = epochDay } }
 
+    /** 마지막 전면 광고 이후 완성한 퍼즐 수 (광고 빈도 규칙용) */
+    val completionsSinceAd: Flow<Int> = store.data.map { it[COMPLETIONS_SINCE_AD] ?: 0 }
+    suspend fun setCompletionsSinceAd(count: Int) { store.edit { it[COMPLETIONS_SINCE_AD] = count } }
+
     /** 끊긴 연속 기록을 지킨다 (어제 하루만 놓친 경우). 성공하면 true */
     suspend fun restoreStreak(todayIndex: Long): Boolean {
         var ok = false
@@ -188,5 +192,6 @@ class PlayerRepository(context: Context) {
         private val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         private val REMINDER_ASKED = booleanPreferencesKey("reminder_asked")
         private val REVIEW_ASKED_DAY = longPreferencesKey("review_asked_day")
+        private val COMPLETIONS_SINCE_AD = intPreferencesKey("completions_since_ad")
     }
 }

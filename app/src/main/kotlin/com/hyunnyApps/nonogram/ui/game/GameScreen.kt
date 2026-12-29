@@ -97,6 +97,7 @@ import com.hyunnyApps.nonogram.core.game.Mark
 import com.hyunnyApps.nonogram.data.DAILY
 import com.hyunnyApps.nonogram.data.RANDOM
 import com.hyunnyApps.nonogram.data.PlayerRepository
+import com.hyunnyApps.nonogram.data.PuzzleLink
 import com.hyunnyApps.nonogram.feedback.Sfx
 import com.hyunnyApps.nonogram.feedback.SoundManager
 import com.hyunnyApps.nonogram.ui.components.LevelTag
@@ -234,7 +235,7 @@ fun GameScreen(
                             if (!interstitial.showIfDue(activity)) review.maybeAsk(activity)
                         },
                     ) { next ->
-                        onOpenPuzzle(state.source, next)
+                        onOpenPuzzle(next.source, next.puzzleId)
                         if (!interstitial.showIfDue(activity)) review.maybeAsk(activity)
                     }
                     else -> PlayContent(
@@ -619,7 +620,7 @@ private fun GameToolbar(
 }
 
 @Composable
-private fun CompletedContent(state: GameUiState, sound: SoundManager, onRestart: () -> Unit, onBack: () -> Unit, onNext: (String) -> Unit) {
+private fun CompletedContent(state: GameUiState, sound: SoundManager, onRestart: () -> Unit, onBack: () -> Unit, onNext: (PuzzleLink) -> Unit) {
     val puzzle = state.puzzle ?: return
     val board = state.board
     val note = LocalNoteColors.current
@@ -692,15 +693,16 @@ private fun CompletedContent(state: GameUiState, sound: SoundManager, onRestart:
             Spacer(Modifier.height(2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StickerButton(stringResource(R.string.game_back_to_list), onBack, style = StickerStyle.Plain, modifier = Modifier.weight(1f))
-                state.nextId?.let { next ->
+                state.next?.let { next ->
                     StickerButton(stringResource(R.string.game_next), { onNext(next) }, icon = PixelIcons.Play, modifier = Modifier.weight(1f))
                 }
             }
             val context = LocalContext.current
             val shareText = stringResource(R.string.share_text, puzzle.title.text(), formatElapsed(state.elapsedMs))
             val shareChooser = stringResource(R.string.share_chooser)
+            val appName = stringResource(R.string.app_name)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { sharePicture(context, puzzle.reveal, shareText, shareChooser) }) {
+                TextButton(onClick = { sharePicture(context, puzzle.reveal, shareText, shareChooser, appName) }) {
                     PixelIcon(PixelIcons.Share, size = 18.dp, tint = note.inkSoft)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.game_share), color = note.inkSoft)

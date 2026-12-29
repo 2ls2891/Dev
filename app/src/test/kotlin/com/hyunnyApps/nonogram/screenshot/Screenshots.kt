@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hyunnyApps.nonogram.NonogramApplication
+import com.hyunnyApps.nonogram.R
 import com.hyunnyApps.nonogram.core.Grid
 import com.hyunnyApps.nonogram.core.daily.DailyCalendar
 import com.hyunnyApps.nonogram.core.game.Mark
@@ -42,6 +43,7 @@ import com.hyunnyApps.nonogram.data.randomPuzzleId
 import com.hyunnyApps.nonogram.data.PuzzleProgress
 import com.hyunnyApps.nonogram.ui.components.PaperBackground
 import com.hyunnyApps.nonogram.ui.components.RulesContent
+import com.hyunnyApps.nonogram.ui.components.renderPicture
 import com.hyunnyApps.nonogram.ui.gallery.GalleryScreen
 import com.hyunnyApps.nonogram.ui.gallery.GalleryViewModel
 import com.hyunnyApps.nonogram.ui.game.GameScreen
@@ -306,6 +308,31 @@ class RevealMidScreenshot : ScreenshotBase() {
 class GameCompletedScreenshot : ScreenshotBase() {
     @Test
     fun run() = gameCompleted("10_game_completed_stamp")
+}
+
+/** 오늘의 퍼즐을 풀고 나서도 "다음 퍼즐"로 이어진다 */
+class DailyCompletedScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val epoch = runBlocking { LocalDate.parse(container.content.daily().epoch) }
+        container.today = { epoch }
+        val vm = game(runBlocking { container.content.daily().puzzles[0].id }, source = DAILY)
+        rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); vm.state.value.next != null }
+        solve(vm)
+        rule.waitUntil(10_000) { vm.state.value.completed }
+        rule.mainClock.advanceTimeBy(4_000)
+        capture("27_daily_completed")
+    }
+}
+
+/** 공유되는 그림: 아래에 앱 이름 */
+class SharePictureScreenshot : ScreenshotBase() {
+    @Test
+    fun run() {
+        val picture = runBlocking { container.content.puzzle("color-nature-2", "fe-fox-c15").puzzle.reveal }
+        val name = ApplicationProvider.getApplicationContext<NonogramApplication>().getString(R.string.app_name)
+        renderPicture(picture, name).captureRoboImage("$out/28_share_picture.png")
+    }
 }
 
 class GameIndigoScreenshot : ScreenshotBase() {
