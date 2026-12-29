@@ -140,6 +140,8 @@ abstract class ScreenshotBase {
         show(dark = dark, ink = ink) { GameScreen(container.rewarded, container.interstitial, container.review, container.sound, true, {}, { _, _ -> }, vm) }
         // IO 에서 돌아오는 Main 재개가 테스트 대기 루프에서 가끔 처리되지 않아 메인 루퍼를 직접 비운다
         rule.waitUntil(60_000) { shadowOf(Looper.getMainLooper()).idle(); !vm.state.value.loading }
+        // 실제처럼 빈 판이 먼저 그려진 뒤에 칠하기 시작한다 (안내 메모 자리가 실행마다 달라지지 않게)
+        rule.waitForIdle()
         return vm
     }
 

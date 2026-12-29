@@ -1,5 +1,7 @@
 package com.hyunnyApps.nonogram.ui.game
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -73,6 +75,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -80,6 +83,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -461,17 +465,23 @@ private fun PlayContent(state: GameUiState, viewModel: GameViewModel, onMoreHint
                 }
                 SidePanel(panelWidth) {
                     if (big) lineBar(Modifier.fillMaxWidth())
-                    StatusStrip(state, board, Modifier.fillMaxWidth())
+                    Column {
+                        StatusStrip(board, Modifier.fillMaxWidth())
+                        CoachNote(state, board, Modifier.padding(top = 10.dp))
+                    }
                     toolbar(Modifier.fillMaxWidth(), true)
                 }
             }
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // 보드 + 진행 상황을 남는 공간의 가운데에 둔다
-                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                BoardWithNote(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    note = { CoachNote(state, board, Modifier.widthIn(max = GameLayout.ControlsMaxWidth).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 10.dp)) },
+                ) {
                     if (big) lineBar(Modifier.widthIn(max = GameLayout.ControlsMaxWidth).fillMaxWidth().padding(horizontal = 16.dp))
                     boardView(Modifier.weight(1f, fill = false).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-                    StatusStrip(state, board, Modifier.widthIn(max = GameLayout.ControlsMaxWidth).fillMaxWidth().padding(horizontal = 20.dp))
+                    StatusStrip(board, Modifier.widthIn(max = GameLayout.ControlsMaxWidth).fillMaxWidth().padding(horizontal = 20.dp))
                 }
                 toolbar(Modifier.widthIn(max = GameLayout.ControlsMaxWidth).fillMaxWidth().padding(horizontal = 16.dp), false)
                 // 하단 배너와 조작 버튼 사이 여백 (오클릭 방지)
@@ -492,31 +502,64 @@ private fun SidePanel(width: Dp, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * 보드 묶음 아래에 안내 메모를 붙여 함께 세로 가운데에 둔다.
+ * 보드를 줄여야만 메모가 들어가는 작은 화면에서는 메모를 놓지 않는다.
+ */
 @Composable
-private fun StatusStrip(state: GameUiState, board: BoardUi, modifier: Modifier) {
-    val note = LocalNoteColors.current
+private fun BoardWithNote(modifier: Modifier, note: @Composable () -> Unit, board: @Composable ColumnScope.() -> Unit) {
+    Layout(
+        contents = listOf({ Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, content = board) }, note),
+        modifier = modifier,
+    ) { (boardParts, noteParts), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val b = boardParts.first().measure(loose)
+        val n = noteParts.firstOrNull()?.measure(loose.copy(maxHeight = Constraints.Infinity))?.takeIf { b.height + it.height <= constraints.maxHeight }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val top = (constraints.maxHeight - b.height - (n?.height ?: 0)) / 2
+            b.placeRelative((constraints.maxWidth - b.width) / 2, top)
+            n?.placeRelative((constraints.maxWidth - n.width) / 2, top + b.height)
+        }
+    }
+}
+
+@Composable
+private fun StatusStrip(board: BoardUi, modifier: Modifier) {
     val total = board.rowDone.size + board.colDone.size
     val done = board.rowDone.count { it } + board.colDone.count { it }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(R.string.game_lines_done, done, total),
-            style = hand18,
-            color = note.inkSoft,
-            modifier = Modifier.align(Alignment.End),
-        )
-        if (state.firstTimer && !board.marks.any { it != 0 }) {
-            PaperCard(tape = true, rotation = -0.8f, color = Color(0xFFFFF7CC).takeIf { note.ink.luminanceIsDark() } ?: note.card) {
-                Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        AnnotatedString.fromHtml(stringResource(R.string.game_coach)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (note.ink.luminanceIsDark()) Color(0xFF26304F) else note.ink,
-                    )
-                    val p = state.puzzle
-                    if (p != null && maxOf(p.w, p.h) >= 20) {
-                        Text(stringResource(R.string.game_coach_zoom), style = MaterialTheme.typography.bodySmall, color = note.inkSoft)
-                    }
-                }
+    Text(
+        stringResource(R.string.game_lines_done, done, total),
+        style = hand18,
+        color = LocalNoteColors.current.inkSoft,
+        textAlign = TextAlign.End,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 첫 사용자 안내 메모. 빈 판에서만 보인다.
+ * 칠하기 시작해 사라진 뒤에도 자리는 남긴다 → 드래그하는 중에 보드·버튼이 움직여 엉뚱한 칸을 누르지 않게.
+ */
+@Composable
+private fun CoachNote(state: GameUiState, board: BoardUi, modifier: Modifier) {
+    val empty = board.marks.none { it != 0 }
+    // 칠하던 판을 이어서 열었으면 처음부터 자리를 두지 않는다 (다시 풀기를 하면 새로 판단)
+    val startedEmpty = remember(state.puzzle?.id, board.generation) { empty }
+    if (!state.firstTimer || !startedEmpty) return
+    val note = LocalNoteColors.current
+    PaperCard(
+        modifier = if (empty) modifier else modifier.alpha(0f).clearAndSetSemantics {},
+        tape = true, rotation = -0.8f, color = Color(0xFFFFF7CC).takeIf { note.ink.luminanceIsDark() } ?: note.card,
+    ) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                AnnotatedString.fromHtml(stringResource(R.string.game_coach)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (note.ink.luminanceIsDark()) Color(0xFF26304F) else note.ink,
+            )
+            val p = state.puzzle
+            if (p != null && maxOf(p.w, p.h) >= 20) {
+                Text(stringResource(R.string.game_coach_zoom), style = MaterialTheme.typography.bodySmall, color = note.inkSoft)
             }
         }
     }
